@@ -33,7 +33,7 @@ On Linux and macOS use `python3` instead of `py`. The tests take about two minut
 | File in `src/nightfathom` | Job |
 | --- | --- |
 | `camera.py`, `simulation.py` | The real and the simulated Kinect. Both offer `open`, `read`, `close`, `now` and `sleep`. |
-| `night.py`, `storage.py` | Wait, record, stop, and save the night in small parts |
+| `night.py`, `storage.py`, `status.py` | Wait, record, stop, save the night in small parts, and tell other windows about it |
 | `breathing.py`, `pauses.py` | Find breathing, movement and breathing pauses in the grid of distances |
 | `analysis.py`, `report.py` | Key figures and the nightly report |
 | `overview.py`, `doctor.py`, `page.py` | The HTML pages |

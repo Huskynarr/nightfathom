@@ -25,9 +25,10 @@ def english_and_light(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def own_stop_file(tmp_path, monkeypatch):
-    """A test run must not end a real night."""
+def own_files(tmp_path, monkeypatch):
+    """A test run must not end a real night or be mistaken for one."""
     monkeypatch.setattr("nightfathom.night.STOP_FILE", tmp_path / "stop")
+    monkeypatch.setattr("nightfathom.status.FILE", tmp_path / "status")
 
 
 @pytest.fixture

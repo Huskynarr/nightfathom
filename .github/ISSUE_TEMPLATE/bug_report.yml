@@ -24,6 +24,7 @@ body:
         - preview
         - schedule
         - night
+        - status
         - stop
         - record
         - analyze

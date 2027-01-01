@@ -1,4 +1,4 @@
-"""Commands: nightfathom setup | preview | schedule | night | stop | record | analyze | overview | export | watch | doctor | demo"""
+"""Commands: nightfathom setup | preview | schedule | night | status | stop | record | analyze | overview | export | watch | doctor | demo"""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from nightfathom import __version__, doctor, export, i18n, night, overview, schedule, themes
+from nightfathom import __version__, doctor, export, i18n, night, overview, schedule, status, themes
 from nightfathom.analysis import analyze, load_result
-from nightfathom.i18n import _, number
-from nightfathom.page import hours
+from nightfathom.i18n import _, evening, number
+from nightfathom.page import evening_of, hours
 from nightfathom.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
                                  target_folder, theme_names)
 from nightfathom.storage import keep_awake
@@ -34,6 +34,8 @@ def logger(s, now=datetime.now):
                 f.write(line + "\n")
         except OSError:
             pass
+        if status.running_here():
+            status.note(message=text)
     return say
 
 
@@ -82,10 +84,15 @@ def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, 
         if morning <= start < morning + timedelta(hours=12):
             say(_("The scheduled start was missed, so there is no recording today"))
             return None
+    if status.read():                                    # two at once would fight for the camera
+        say(_("A night is already running. Only one can use the camera."))
+        return None
+    status.note(state="waiting", since=start.isoformat(timespec="seconds"))
     keep_awake(True)
     try:
         folder = night.record_night(s, camera, say, at_once, minutes)
         if folder:
+            status.note(valid_s=1800, state="analyzing", folder=folder)
             _slides(folder, _analyze(folder, s, say), say)
             page = overview.write(s, say)
             if page:
@@ -99,6 +106,29 @@ def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, 
         raise SystemExit(1)
     finally:
         keep_awake(False)
+        status.clear()
+
+
+def tell_status(s) -> str:
+    """Everything the command "status" prints."""
+    running, at = status.read(), schedule.current()
+    nights = overview.analyzed_nights(s)
+    lines = []
+    if running:
+        text = {"waiting": _("waiting until someone is in bed"), "recording": _("recording"),
+                "analyzing": _("analyzing the night")}[running["state"]]
+        lines.append((_("Now"), text + ", " + _("started at {time}", time=f"{datetime.fromisoformat(running['since']):%H:%M}")))
+        lines.append((_("Last message"), running.get("message", "–")))
+    else:
+        lines.append((_("Now"), _("no night is running")))
+    lines.append((_("Automatic start"), _("every day at {time}", time=f"{at:%H:%M}") if at else _("off")))
+    if nights:
+        r = nights[-1][1]
+        lines.append((_("Last night"), _("{evening}: {time} in bed, {calm}% calm, {rate} breaths per minute", time=hours(r["in_bed_min"]),
+                                         evening=evening(evening_of(r)), calm=r["calm_percent"], rate=number(r["breathing"]["median"]))))
+    lines.append((_("Recordings"), s.folder))
+    width = max(len(name) for name, _text in lines) + 2
+    return "\n".join(f"{name + ':':<{width}} {text}" for name, text in lines)
 
 
 def demo(target: Path, count: int):
@@ -148,6 +178,7 @@ def _main(arguments):
     c.add_argument("--off", action="store_true", help=_("turn the automatic start off again"))
     c = commands.add_parser("night", help=_("wait until someone is in bed, record, analyze in the morning"))
     c.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
+    commands.add_parser("status", help=_("show what is going on and when the next night starts"))
     commands.add_parser("stop", help=_("end the running night now and analyze it"))
     c = commands.add_parser("record", help=_("record right away, until you press Q"))
     c.add_argument("--minutes", type=float, help=_("stop automatically after this many minutes"))
@@ -190,6 +221,8 @@ def _main(arguments):
             print(_("Nightfathom now starts automatically every day at {time}.", time=f"{a.clock:%H:%M}"))
     elif a.command == "night":
         run_night(s, a.scheduled)
+    elif a.command == "status":
+        print(tell_status(s))
     elif a.command == "stop":
         night.STOP_FILE.write_text("")
         print(_("The running night ends now, report and overview will be ready in one or two minutes."))

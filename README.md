@@ -70,6 +70,7 @@ To try it without a camera, run `py -m pip install ".[export]"` and then `py -m 
 | Command | What it does |
 | --- | --- |
 | `night` | Wait for breathing, record, analyze in the morning. This is what the schedule starts. |
+| `status` | What the running night is doing, when the next one starts, and the last result. |
 | `stop` | End the running night now and analyze it, even if it runs in the background. |
 | `record` | Record right away until you press Q. Use `--minutes 5` for a test. |
 | `analyze` | Analyze the last night again, or every night with `--all`. |

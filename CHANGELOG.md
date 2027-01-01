@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- `status` shows what the running night is doing, when the next one starts, and the last result
+
+### Changed
+- Only one night can run at a time, so that two programs do not fight for the camera
+
 ## [0.10.0] - 2027-01-02
 
 ### Added

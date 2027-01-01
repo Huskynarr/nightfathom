@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from nightfathom.i18n import _
@@ -37,7 +38,7 @@ def remove_script(*names) -> str:
             f"| Where-Object TaskName -in {','.join(map(_quote, names))} | Unregister-ScheduledTask -Confirm:$false")
 
 
-def _run(script: str):
+def _run(script: str) -> str:
     if sys.platform != "win32":
         raise SystemExit(_("Scheduling works on Windows only. On Linux use cron, for example:")
                          + f"\n    30 22 * * * {sys.executable} -m nightfathom night --scheduled")
@@ -45,10 +46,19 @@ def _run(script: str):
                           capture_output=True, text=True, errors="replace")
     if done.returncode:
         raise SystemExit(_("The Task Scheduler refused:") + f"\n{(done.stderr or done.stdout).strip()}")
+    return done.stdout.strip()
 
 
 def turn_on(clock):
     _run(create_script(clock))
+
+
+def current():
+    """Time of the automatic start, or None if it is turned off."""
+    if sys.platform != "win32":
+        return None
+    found = _run(f"Get-ScheduledTask | Where-Object TaskName -eq {_quote(NAME)} | ForEach-Object {{ $_.Triggers[0].StartBoundary }}")
+    return datetime.fromisoformat(found[:19]).time() if found else None
 
 
 def turn_off():

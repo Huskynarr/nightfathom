@@ -70,6 +70,7 @@ bleiben, wie sie sind.
 | Befehl | Was er tut |
 | --- | --- |
 | `night` | Auf Atmung warten, aufnehmen, morgens auswerten. Das startet auch die Planung. |
+| `status` | Was gerade läuft, wann die nächste Nacht startet und wie die letzte war. |
 | `stop` | Die laufende Nacht sofort beenden und auswerten, auch wenn sie im Hintergrund läuft. |
 | `record` | Sofort aufnehmen, bis du Q drückst. Mit `--minutes 5` zum Testen. |
 | `analyze` | Die letzte Nacht neu auswerten, mit `--all` jede. |
