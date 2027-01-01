@@ -1,3 +1,3 @@
-"""Tiefschlaf: Schlaf mit einer Tiefenkamera messen, ohne Bilder zu speichern."""
+"""Tiefschlaf: track sleep with a depth camera, without storing images."""
 
 __version__ = "0.9.0"

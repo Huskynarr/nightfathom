@@ -1,13 +1,13 @@
-# Schlafdaten gehören nicht ins Repository
-Schlafaufnahmen/
+# Sleep data does not belong in the repository
 tiefschlaf-demo/
 *.npz
-ergebnis.json
-verlauf.csv
-bericht.png
-uebersicht.html
-arztblatt.html
-tiefenbild*.png
+result.json
+timeline.csv
+report.png
+!docs/report.png
+overview.html
+doctor.html
+depth.png
 tiefschlaf.ini
 tiefschlaf.log
 samsunghealth_*/

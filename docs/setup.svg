@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" role="img" aria-label="Camera on a tripod at the foot of the bed, looking down at the upper body" font-family="system-ui,'Segoe UI',Helvetica,Arial,sans-serif" font-size="15">
+<defs>
+<radialGradient id="view" gradientUnits="userSpaceOnUse" cx="246" cy="62" r="470"><stop offset="0" stop-color="#257de0" stop-opacity=".34"/><stop offset="1" stop-color="#257de0" stop-opacity=".05"/></radialGradient>
+<clipPath id="card"><rect width="760" height="340" rx="12"/></clipPath>
+<marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z" fill="#0e3d7e"/></marker>
+</defs>
+<g clip-path="url(#card)">
+<rect width="760" height="340" fill="#f5f6f8"/>
+<polygon points="246.0,62.0 710.2,-11.5 713.0,8.8 714.9,29.2 715.8,49.7 715.9,70.2 715.1,90.7 713.4,111.1 710.8,131.5 707.4,151.7 703.0,171.7 697.8,191.5 691.7,211.1 684.8,230.4 677.0,249.4 668.4,268.0 659.0,286.3 648.9,304.1 637.9,321.4 626.2,338.3 613.8,354.6 600.7,370.3 586.9,385.5 572.5,400.1 557.4,414.0 541.8,427.3" fill="url(#view)"/>
+<path d="M90 306H690" stroke="#aeb6c1" stroke-width="2"/>
+<path d="M284 266v40M656 266v40" stroke="#8d97a5" stroke-width="10"/>
+<rect x="270" y="240" width="400" height="30" rx="5" fill="#c9d0d9"/>
+<rect x="274" y="206" width="392" height="36" rx="10" fill="#fff" stroke="#c9d0d9" stroke-width="2"/>
+<ellipse cx="626" cy="200" rx="40" ry="13" fill="#fff" stroke="#c9d0d9" stroke-width="2"/>
+<circle cx="618" cy="184" r="21" fill="#f0c9a8"/>
+<path d="M597 207C592 176 568 154 538 156 506 158 488 174 456 178 408 184 368 186 334 181 312 178 302 192 297 207Z" fill="#84b9f3" stroke="#257de0" stroke-width="2"/>
+<path d="M230 72V246M230 200 204 306M230 200 256 306M230 200V306" stroke="#5f6368" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g transform="rotate(21 228 54)"><rect x="200" y="43" width="52" height="22" rx="6" fill="#191919"/><circle cx="246" cy="54" r="6" fill="#84b9f3"/></g>
+<path d="M262 69 524 160" stroke="#0e3d7e" stroke-width="2" stroke-dasharray="6 5" marker-start="url(#tip)" marker-end="url(#tip)"/>
+<text y="21" fill="#0e3d7e" font-weight="600" text-anchor="middle" transform="translate(372 107) rotate(19.2)">1 to 2 m</text>
+<path d="M548 146V112" stroke="#e8642a" stroke-width="3" marker-start="none"/><path d="M540 121 548 111 556 121" fill="none" stroke="#e8642a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="548" y="98" fill="#191919" text-anchor="middle">The blanket rises by a few millimeters</text>
+<text x="228" y="26" fill="#191919" font-weight="600" text-anchor="middle">Kinect</text>
+<path d="M538 226V318" stroke="#5f6368" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="538" y="332" fill="#191919" text-anchor="middle">Upper body in the middle of the image</text>
+</g></svg>

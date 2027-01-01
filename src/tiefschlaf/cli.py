@@ -1,4 +1,4 @@
-"""Befehle: tiefschlaf einrichten | vorschau | planen | nacht | stopp | aufnahme | auswertung | uebersicht | uhr | arzt | demo"""
+"""Commands: tiefschlaf setup | preview | schedule | night | stop | record | analyze | overview | watch | doctor | demo"""
 
 from __future__ import annotations
 
@@ -10,188 +10,197 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from tiefschlaf import __version__, arztblatt, automatik, planen, uebersicht
-from tiefschlaf.automatik import naechster, nimm_auf
-from tiefschlaf.auswertung import werte_aus
-from tiefschlaf.einstellungen import alle_naechte, bereich, ini_datei, lade, schreibe, uhrzeit, zielordner
-from tiefschlaf.speicher import wach_halten
-from tiefschlaf.uhr import lies_export
+from tiefschlaf import __version__, doctor, i18n, night, overview, schedule
+from tiefschlaf.analysis import analyze
+from tiefschlaf.i18n import _, number
+from tiefschlaf.page import hours
+from tiefschlaf.settings import (Settings, all_nights, clock, ini_file, load, parse_area, parse_language, save,
+                                 target_folder)
+from tiefschlaf.storage import keep_awake
+from tiefschlaf.watch import read_export
 
-UTF8 = [s.reconfigure(encoding="utf-8", errors="replace") for s in (sys.stdout, sys.stderr) if hasattr(s, "reconfigure")]
+for stream in (sys.stdout, sys.stderr):                  # None when Windows starts it without a window
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8", errors="replace")
 
 
-def protokollant(e, jetzt=datetime.now):
-    """Meldungen auf die Konsole und in tiefschlaf.log: die geplante Nacht läuft ohne Fenster."""
-    def melde(text):
-        zeile = f"{jetzt():%d.%m.%Y %H:%M:%S}  {text}"
-        print(zeile, flush=True)
+def logger(s, now=datetime.now):
+    """Messages go to the console and to tiefschlaf.log, because the scheduled night runs without a window."""
+    def say(text):
+        line = f"{now():%Y-%m-%d %H:%M:%S}  {text}"
+        print(line, flush=True)
         try:
-            with open(zielordner(e, lambda _: None) / "tiefschlaf.log", "a", encoding="utf-8") as f:
-                f.write(zeile + "\n")
+            with open(target_folder(s, lambda _text: None) / "tiefschlaf.log", "a", encoding="utf-8") as f:
+                f.write(line + "\n")
         except OSError:
             pass
-    return melde
+    return say
 
 
-def _beginn(ordner) -> float:
-    return datetime.strptime(ordner.name[:19], "%Y-%m-%d_%H-%M-%S").timestamp()
+def _start(folder) -> float:
+    return datetime.strptime(folder.name[:19], "%Y-%m-%d_%H-%M-%S").timestamp()
 
 
-def _auswerten(ordner, e, melde):
-    phasen = None
-    if e.uhr_export and e.uhr_export.exists():
+def _analyze(folder, s, say):
+    stages = None
+    if s.watch_export and s.watch_export.exists():
         try:
-            phasen = lies_export(e.uhr_export, _beginn(ordner), _beginn(ordner) + 24 * 3600)
-        except Exception as fehler:                      # unbekanntes Format: die Nacht trotzdem auswerten
-            melde(f"Den Uhr-Export kann ich nicht lesen ({type(fehler).__name__}: {fehler})")
-    r = werte_aus(ordner, e, phasen or None, melde)
-    zahl = str(r["atem"]["median"]).replace(".", ",")
-    text = (f"{ordner.name}: {r['im_bett_min'] // 60} h {r['im_bett_min'] % 60:02d} min im Bett, {r['ruhig_prozent']} % ruhig, "
-            f"{zahl} Atemzüge pro Minute, {len(r['pausen'])} Atempause{'n' * (len(r['pausen']) != 1)} ab 10 s")
-    melde(text + (f", Uhr: {r['uhr']['davon_gefunden']} von {r['uhr']['rem_phasen']} REM-Phasen gefunden" if r["uhr"] else ""))
+            stages = read_export(s.watch_export, _start(folder), _start(folder) + 24 * 3600)
+        except Exception as error:                       # unknown format: analyze the night anyway
+            say(_("I cannot read the watch export ({error})", error=f"{type(error).__name__}: {error}"))
+    r = analyze(folder, s, stages or None, say)
+    text = _("{night}: {time} in bed, {calm}% calm, {rate} breaths per minute, breathing pauses of 10 s or more: {pauses}",
+             night=folder.name, time=hours(r["in_bed_min"]), calm=r["calm_percent"], rate=number(r["breathing"]["median"]),
+             pauses=len(r["pauses"]))
+    if r["watch"]:
+        text += ", " + _("{found} of {all} REM phases of the watch found", found=r["watch"]["rem_found"], all=r["watch"]["rem_phases"])
+    say(text)
     return r
 
 
-def _oeffnen(datei):
-    if datei:
-        webbrowser.open(Path(datei).resolve().as_uri())
+def _open(file):
+    if file:
+        webbrowser.open(Path(file).resolve().as_uri())
 
 
-def nacht(e, geplant=False, kamera=None, jetzt=datetime.now, sofort=False, minuten=None):
-    """Die ganze Kette: aufnehmen, auswerten, Übersicht erneuern."""
-    melde = protokollant(e, jetzt)
-    start = jetzt()
-    if geplant:                                          # PC war abends aus: nicht erst am Vormittag nachholen
-        morgens = datetime.combine(start.date(), e.fruehestes_ende)
-        if morgens <= start < morgens + timedelta(hours=12):
-            melde("Der geplante Start ist verpasst, heute gibt es keine Aufnahme")
+def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, minutes=None):
+    """The whole chain: record, analyze, renew the overview."""
+    say = logger(s, now)
+    start = now()
+    if scheduled:                                        # the PC was off in the evening: do not catch up in the morning
+        morning = datetime.combine(start.date(), s.earliest_end)
+        if morning <= start < morning + timedelta(hours=12):
+            say(_("The scheduled start was missed, so there is no recording today"))
             return None
-    wach_halten(True)
+    keep_awake(True)
     try:
-        ordner = nimm_auf(e, kamera, melde, sofort, minuten)
-        if ordner:
-            _auswerten(ordner, e, melde)
-            seite = uebersicht.schreibe(e, melde)
-            if seite:
-                melde(f"Übersicht: {seite}")
-        return ordner
-    except SystemExit as ende:
-        melde(str(ende))
+        folder = night.record_night(s, camera, say, at_once, minutes)
+        if folder:
+            _analyze(folder, s, say)
+            page = overview.write(s, say)
+            if page:
+                say(_("Overview: {file}", file=page))
+        return folder
+    except SystemExit as end:
+        say(str(end))
         raise SystemExit(1)
-    except Exception:                                    # ohne Fenster sieht das sonst niemand
-        melde("Unerwarteter Fehler:\n" + traceback.format_exc())
+    except Exception:                                    # without a window nobody would see it otherwise
+        say(_("Unexpected error:") + "\n" + traceback.format_exc())
         raise SystemExit(1)
     finally:
-        wach_halten(False)
+        keep_awake(False)
 
 
-def demo(ziel: Path, naechte: int):
-    """Simulierte Nächte durch dieselbe Kette schicken wie echte."""
-    from tiefschlaf.einstellungen import Einstellungen
+def demo(target: Path, count: int):
+    """Send simulated nights through the same chain as real ones."""
     from tiefschlaf.simulation import SimKinect
 
-    e = Einstellungen(ordner=ziel, ersatz=ziel)
-    for i in range(naechte):
-        abend = datetime.combine(datetime.now().date() - timedelta(days=naechte - i), time(22, 30))
-        kamera = SimKinect(abend.timestamp(), im_bett=((20 + 17 * i % 50, 230), (236, 470 + 23 * i % 60)),
-                           pausen=((200, 13), (385 + i, 16))[:i % 3], wechsel_alle=(2, 16), hub=3.5 + i % 2,
-                           rate=14.5 + 0.7 * (i % 3), saat=i + 1)
-        nacht(e, kamera=kamera, jetzt=lambda k=kamera: datetime.fromtimestamp(k.jetzt()))
-    return uebersicht.schreibe(e), arztblatt.schreibe(e, naechte)
+    s = Settings(folder=target, fallback=target)
+    for i in range(count):
+        evening = datetime.combine(datetime.now().date() - timedelta(days=count - i), time(22, 30))
+        camera = SimKinect(evening.timestamp(), in_bed=((20 + 17 * i % 50, 230), (236, 470 + 23 * i % 60)),
+                           pauses=((200, 13), (385 + i, 16))[:i % 3], turn_every=(2, 16), lift=3.5 + i % 2,
+                           rate=14.5 + 0.7 * (i % 3), seed=i + 1)
+        run_night(s, camera=camera, now=lambda c=camera: datetime.fromtimestamp(c.now()))
+    return overview.write(s), doctor.write(s, count)
 
 
-def main(argumente=None):
+def main(arguments=None):
     try:
-        _main(argumente)
+        _main(arguments)
     except KeyboardInterrupt:
-        raise SystemExit("Abgebrochen")
+        raise SystemExit(_("Cancelled"))
 
 
-def _main(argumente):
-    p = argparse.ArgumentParser(prog="tiefschlaf", description="Schlaf mit einer Tiefenkamera messen, ohne Bilder zu speichern.")
+def _main(arguments):
+    i18n.use("auto")
+    s = load()
+    i18n.use(s.language)
+    p = argparse.ArgumentParser(prog="tiefschlaf", description=_("Track sleep with a depth camera, without storing images."))
     p.add_argument("--version", action="version", version=f"Tiefschlaf {__version__}")
-    befehle = p.add_subparsers(dest="befehl", metavar="BEFEHL")
-    b = befehle.add_parser("einrichten", help=f"Einstellungen anlegen oder ändern ({ini_datei()})")
-    b.add_argument("--ordner", type=Path, help="wohin die Nächte sollen, z. B. D:/Schlafaufnahmen")
-    b.add_argument("--bereich", type=int, nargs=4, metavar=("SPALTE1", "ZEILE1", "SPALTE2", "ZEILE2"),
-                   help="nur diesen Ausschnitt auswerten, siehe Karte im Nachtbericht (ganzes Bild: 0 0 40 36)")
-    b.add_argument("--uhr", type=Path, help="Ordner mit den Datenexporten von Samsung Health")
-    b = befehle.add_parser("vorschau", help="Kamera ausrichten, Testbild machen")
-    b.add_argument("sekunden", type=int, nargs="?", default=0, help="Testbild erst nach so vielen Sekunden (Zeit zum Hinlegen)")
-    b = befehle.add_parser("nacht", help="warten, bis jemand im Bett liegt, aufnehmen, morgens auswerten")
-    b.add_argument("--geplant", action="store_true", help=argparse.SUPPRESS)
-    befehle.add_parser("stopp", help="die laufende Nacht jetzt beenden und auswerten")
-    b = befehle.add_parser("aufnahme", help="sofort aufnehmen, bis Q gedrückt wird")
-    b.add_argument("--minuten", type=float, help="nach dieser Zeit von selbst aufhören")
-    b = befehle.add_parser("auswertung", help="Nächte neu auswerten (ohne Angabe die letzte)")
-    b.add_argument("ordner", type=Path, nargs="*")
-    b.add_argument("--alle", action="store_true", help="alle vorhandenen Nächte")
-    befehle.add_parser("uebersicht", help="Seite mit allen Nächten erneuern und öffnen")
-    b = befehle.add_parser("uhr", help="Schlafphasen aus einem Samsung-Health-Export übernehmen")
-    b.add_argument("pfad", type=Path, nargs="?", help="Ordner oder Zip (Standard: der eingerichtete Ordner)")
-    b = befehle.add_parser("arzt", help="druckfertiges Arztblatt der letzten Nächte")
-    b.add_argument("--naechte", type=int, default=3)
-    b = befehle.add_parser("planen", help="jeden Abend automatisch starten (Windows)")
-    b.add_argument("uhrzeit", type=uhrzeit, nargs="?", default=time(21, 30), metavar="HH:MM")
-    b.add_argument("--aus", action="store_true", help="den automatischen Start wieder abschalten")
-    b = befehle.add_parser("demo", help="ohne Kamera ausprobieren: simulierte Nächte")
-    b.add_argument("--naechte", type=int, default=3)
-    b.add_argument("--ordner", type=Path, default=Path("tiefschlaf-demo"))
-    a = p.parse_args(argumente)
+    commands = p.add_subparsers(dest="command", metavar=_("COMMAND"))
+    c = commands.add_parser("setup", help=_("create or change the settings ({file})", file=ini_file()))
+    c.add_argument("--folder", type=Path, help=_("where the nights go, for example D:/Sleep"))
+    c.add_argument("--area", type=int, nargs=4, metavar=("COLUMN1", "ROW1", "COLUMN2", "ROW2"),
+                   help=_("only evaluate this part, see the map in the nightly report (whole image: 0 0 40 36)"))
+    c.add_argument("--watch", type=Path, help=_("folder with the data exports of Samsung Health"))
+    c.add_argument("--language", type=parse_language, help=", ".join(("auto", *i18n.languages())))
+    c = commands.add_parser("preview", help=_("align the camera, take a test image"))
+    c.add_argument("seconds", type=int, nargs="?", default=0, help=_("take the image after this many seconds (time to lie down)"))
+    c = commands.add_parser("schedule", help=_("start automatically every evening (Windows)"))
+    c.add_argument("clock", type=clock, nargs="?", default=time(21, 30), metavar="HH:MM")
+    c.add_argument("--off", action="store_true", help=_("turn the automatic start off again"))
+    c = commands.add_parser("night", help=_("wait until someone is in bed, record, analyze in the morning"))
+    c.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
+    commands.add_parser("stop", help=_("end the running night now and analyze it"))
+    c = commands.add_parser("record", help=_("record right away, until you press Q"))
+    c.add_argument("--minutes", type=float, help=_("stop automatically after this many minutes"))
+    c = commands.add_parser("analyze", help=_("analyze nights again (default: the last one)"))
+    c.add_argument("folder", type=Path, nargs="*")
+    c.add_argument("--all", action="store_true", help=_("all nights"))
+    commands.add_parser("overview", help=_("update and open the page with all nights"))
+    c = commands.add_parser("watch", help=_("import sleep stages from a Samsung Health export"))
+    c.add_argument("path", type=Path, nargs="?", help=_("folder or zip file (default: the folder from the settings)"))
+    c = commands.add_parser("doctor", help=_("printable summary of recent nights for your doctor"))
+    c.add_argument("--nights", type=int, default=3)
+    c = commands.add_parser("demo", help=_("try it without a camera: simulated nights"))
+    c.add_argument("--nights", type=int, default=3)
+    c.add_argument("--folder", type=Path, default=Path("tiefschlaf-demo"))
+    a = p.parse_args(arguments)
 
-    if not a.befehl:
-        return p.print_help()
-    if a.befehl == "demo":
-        seiten = demo(a.ordner.resolve(), max(1, a.naechte))
-        print("\n".join(map(str, seiten)))
-        return _oeffnen(seiten[0])
-    e = lade()
-    if a.befehl == "einrichten":
-        neu = {"ordner": a.ordner, "bereich": bereich(" ".join(map(str, a.bereich))) if a.bereich else None, "uhr_export": a.uhr}
-        print(f"Einstellungen: {schreibe(replace(e, **{k: w for k, w in neu.items() if w is not None}))}")
-    elif a.befehl == "vorschau":
-        from tiefschlaf.vorschau import vorschau
-        vorschau(e, a.sekunden)
-    elif a.befehl == "nacht":
-        nacht(e, a.geplant)
-    elif a.befehl == "stopp":
-        automatik.STOPP.write_text("")
-        print("Die laufende Nacht endet jetzt, Bericht und Übersicht sind in ein bis zwei Minuten fertig.")
-    elif a.befehl == "aufnahme":
-        nacht(e, sofort=True, minuten=a.minuten)
-    elif a.befehl in ("auswertung", "uhr"):
-        if a.befehl == "uhr":
-            e = replace(e, uhr_export=a.pfad or e.uhr_export)
-            if not e.uhr_export or not e.uhr_export.exists():
-                raise SystemExit("Wo liegt der Export? Zum Beispiel: tiefschlaf uhr C:/Users/du/Downloads/samsunghealth_...")
-            phasen = lies_export(e.uhr_export)
-            if not phasen:
-                raise SystemExit(f"In {e.uhr_export} stehen keine Schlafphasen (Datei com.samsung.health.sleep_stage...csv).")
-            naechte = [o for o in alle_naechte(e) if any(
-                ph["bis"] > _beginn(o) and ph["von"] < naechster(_beginn(o), e.spaetestes_ende) for ph in phasen)]
+    if not a.command:
+        p.print_help()
+    elif a.command == "setup":
+        new = {"folder": a.folder, "area": parse_area(" ".join(map(str, a.area))) if a.area else None,
+               "watch_export": a.watch, "language": a.language}
+        s = replace(s, **{name: value for name, value in new.items() if value is not None})
+        i18n.use(s.language)
+        print(_("Settings: {file}", file=save(s)))
+    elif a.command == "preview":
+        from tiefschlaf.preview import preview
+        preview(s, a.seconds)
+    elif a.command == "schedule":
+        if a.off:
+            schedule.turn_off()
+            print(_("The automatic start is turned off."))
         else:
-            naechte = alle_naechte(e) if a.alle else a.ordner or alle_naechte(e)[-1:]
-        if not naechte:
-            raise SystemExit("Es gibt noch keine passende Nacht.")
-        for ordner in naechte:
-            _auswerten(ordner, e, print)
-        _oeffnen(uebersicht.schreibe(e))
-    elif a.befehl == "uebersicht":
-        datei = uebersicht.schreibe(e)
-        if not datei:
-            raise SystemExit("Es gibt noch keine ausgewertete Nacht.")
-        print(datei)
-        _oeffnen(datei)
-    elif a.befehl == "arzt":
-        datei = arztblatt.schreibe(e, a.naechte)
-        if not datei:
-            raise SystemExit("Es gibt noch keine ausgewertete Nacht.")
-        print(f"{datei}\nIm Browser mit Strg+P drucken oder als PDF speichern.")
-        _oeffnen(datei)
-    elif a.befehl == "planen":
-        if a.aus:
-            planen.aufheben()
-            print("Der automatische Start ist abgeschaltet.")
+            schedule.turn_on(a.clock)
+            print(_("Tiefschlaf now starts automatically every day at {time}.", time=f"{a.clock:%H:%M}"))
+    elif a.command == "night":
+        run_night(s, a.scheduled)
+    elif a.command == "stop":
+        night.STOP_FILE.write_text("")
+        print(_("The running night ends now, report and overview will be ready in one or two minutes."))
+    elif a.command == "record":
+        run_night(s, at_once=True, minutes=a.minutes)
+    elif a.command in ("analyze", "watch"):
+        if a.command == "watch":
+            s = replace(s, watch_export=a.path or s.watch_export)
+            if not s.watch_export or not s.watch_export.exists():
+                raise SystemExit(_("Where is the export? For example: {example}",
+                                   example="tiefschlaf watch C:/Users/me/Downloads/samsunghealth_..."))
+            stages = read_export(s.watch_export)
+            if not stages:
+                raise SystemExit(_("There are no sleep stages in {folder} (file com.samsung.health.sleep_stage...csv).",
+                                   folder=s.watch_export))
+            chosen = [f for f in all_nights(s) if any(
+                p["end"] > _start(f) and p["start"] < night.next_time(_start(f), s.latest_end) for p in stages)]
         else:
-            planen.planen(a.uhrzeit)
-            print(f"Ab jetzt startet Tiefschlaf jeden Tag um {a.uhrzeit:%H:%M} Uhr von selbst.")
+            chosen = all_nights(s) if a.all else a.folder or all_nights(s)[-1:]
+        if not chosen:
+            raise SystemExit(_("There is no matching night yet."))
+        for folder in chosen:
+            _analyze(folder, s, print)
+        _open(overview.write(s))
+    elif a.command in ("overview", "doctor"):
+        file = overview.write(s) if a.command == "overview" else doctor.write(s, a.nights)
+        if not file:
+            raise SystemExit(_("There is no analyzed night yet."))
+        print(file)
+        if a.command == "doctor":
+            print(_("Print it in the browser with Ctrl+P, or save it as a PDF."))
+        _open(file)
+    elif a.command == "demo":
+        pages = demo(a.folder.resolve(), max(1, a.nights))
+        print("\n".join(map(str, pages)))
+        _open(pages[0])

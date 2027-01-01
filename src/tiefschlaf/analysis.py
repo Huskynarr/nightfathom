@@ -1,0 +1,183 @@
+"""Analyze a night: timeline.csv (every 30 s), result.json (key figures) and report.png."""
+
+from __future__ import annotations
+
+import csv
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+
+from tiefschlaf import __version__
+from tiefschlaf.breathing import (MIN_QUALITY, MOVE_DM2, SURE_QUALITY, WINDOW, breathing, moving_area, quietest_part,
+                                  tile_area)
+from tiefschlaf.camera import UNIT_MM
+from tiefschlaf.i18n import _, csv_delimiter, number
+from tiefschlaf.night import allowed_tiles
+from tiefschlaf.pauses import CALM_DM2, find_pauses
+from tiefschlaf.report import draw
+from tiefschlaf.settings import Settings, all_nights
+from tiefschlaf.storage import load_night, runs
+
+SEGMENT = 30             # analysis in segments of 30 seconds, like in a sleep laboratory
+LARGE_DM2 = 20           # from this area on it is a larger movement
+RESTLESS_S = 5           # this many moving seconds make a segment restless
+DREAM_PERCENT = 11.5     # from this smoothed variation of the breath intervals on, REM sleep is likely
+
+CALM, RESTLESS, EMPTY = "c", "r", "-"
+
+
+def breathing_per_segment(D, fps, shape, allowed, area, n):
+    """(breaths/min, variation in %, participating tiles) per segment, NaN without a plausible breathing signal."""
+    rate, quality, variation = np.full((3, n), np.nan)
+    tiles = np.zeros((n, D.shape[1]), bool)
+    for i in range(n):
+        a = max(0, i * SEGMENT - (WINDOW - SEGMENT) // 2)
+        r0, r1 = quietest_part(area[a:a + WINDOW])       # only the longest part without movement counts
+        rate[i], quality[i], variation[i], tiles[i] = breathing(D[(a + r0) * fps:(a + r1) * fps], fps, shape, allowed)
+    rate[quality < MIN_QUALITY] = np.nan
+    for a, b in runs(~np.isnan(rate)):
+        if b - a < 3:                                    # single weak hits are mostly chance
+            weak = np.arange(a, b)[quality[a:b] < SURE_QUALITY]
+            rate[weak] = np.nan
+    variation[np.isnan(rate)] = np.nan
+    return rate, variation, tiles
+
+
+def _still_there(D, fps, dm2, calm_breathing, a, b):
+    """No breathing measurable, but the surface is the same as shortly before or after, when someone breathed calmly:
+    then nobody got up. Whoever leaves the bed changes a much larger area."""
+    height = lambda start, end: np.median(D[start * SEGMENT * fps:end * SEGMENT * fps:fps], axis=0) * UNIT_MM
+    middle = height(a, b)
+    before, after = np.flatnonzero(calm_breathing[max(0, a - 20):a]), np.flatnonzero(calm_breathing[b:b + 20])
+    for i in (*(max(0, a - 20) + before[-1:]), *(b + after[:1])):
+        reference = height(i, i + 1)
+        different = (np.abs(middle - reference) > 50) & (middle > 0) & (reference > 0)
+        if dm2[different].sum() < LARGE_DM2:
+            return True
+    return False
+
+
+def status_per_segment(D, present, fps, dm2, breathes, moving_s):
+    n = len(breathes)
+    status = np.where(moving_s >= RESTLESS_S, RESTLESS, CALM).astype(object)
+    for a, b in runs(~breathes & (moving_s == 0)):       # at least 1.5 min with neither breathing nor movement
+        if b - a >= 3 and not (b - a < 40 and _still_there(D, fps, dm2, breathes & (moving_s == 0), a, b)):
+            status[a:b] = EMPTY
+    data = present[:n * SEGMENT * fps].reshape(n, -1).mean(axis=1) > 0.5
+    status[~data] = EMPTY
+    for a, b in runs(status != EMPTY):
+        if not breathes[a:b].any():                      # only movement, never breathing: nobody is in bed
+            status[a:b] = EMPTY
+    return status
+
+
+def smooth(values, k=8):
+    return np.array([np.nanmedian(w) if np.isfinite(w := values[max(0, i - k):i + k + 1]).sum() >= 3 else np.nan
+                     for i in range(len(values))])
+
+
+def likely_dreams(variation, status):
+    """Phases of steadily irregular breathing as [(first segment, end), ...]. An estimate, not a measurement."""
+    in_bed = np.flatnonzero(status != EMPTY)
+    if not len(in_bed):
+        return []
+    smoothed = smooth(variation)
+    phases = []
+    for a, b in runs((smoothed >= DREAM_PERCENT) & (status != EMPTY)):
+        if b - a < 8 or a < in_bed[0] + 60:              # too short, or still falling asleep in the first half hour
+            continue
+        if phases and a - phases[-1][1] <= 20:           # less than 10 min apart belongs together
+            phases[-1] = (phases[-1][0], b)
+        else:
+            phases.append((a, b))
+    return phases
+
+
+def twitches_in_series(area):
+    """Short small movements of which at least 4 follow each other at intervals of 5 to 90 s."""
+    active = np.convolve(area >= CALM_DM2, np.ones(3), "same") > 0
+    times = [a for a, b in runs(active) if b - a <= 12 and area[a:b].max() < LARGE_DM2]
+    all_series, series = [], []
+    for t in times:
+        if series and not 5 <= t - series[-1] <= 90:
+            all_series.append(series)
+            series = []
+        series.append(t)
+    return sum(len(s) for s in [*all_series, series] if len(s) >= 4)
+
+
+def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
+    """watch_stages: sleep stages of a watch for this time, see watch.py."""
+    from tiefschlaf.watch import compare
+
+    folder = Path(folder)
+    t0, D, present, info = load_night(folder, say)
+    fps, shape = info["fps"], (info["rows"], info["columns"])
+    if len(D) < 90 * fps:
+        raise SystemExit(_("{folder} is too short, at least 90 seconds are needed.", folder=folder))
+    allowed = allowed_tiles(s.area)
+    distance, dm2 = tile_area(D, fps, shape, info["field_of_view"])
+    area = moving_area(D, fps, dm2 * allowed, shape)
+    n = len(area) // SEGMENT
+    moving_s = (area[:n * SEGMENT].reshape(n, -1) >= MOVE_DM2).sum(axis=1)
+    rate, variation, tiles = breathing_per_segment(D, fps, shape, allowed, area, n)
+    breathes = ~np.isnan(rate)
+    status = status_per_segment(D, present, fps, dm2 * allowed, breathes, moving_s)
+    in_bed = status != EMPTY
+    hours = in_bed.sum() * SEGMENT / 3600
+
+    active = np.convolve(area >= MOVE_DM2, np.ones(5), "same") > 0         # breaks of up to 5 s belong to the same movement
+    movements = sum(area[a:b].max() >= LARGE_DM2 for a, b in runs(active))
+    pauses = [(start, duration) for start, duration in find_pauses(D, fps, shape, allowed, area)
+              if start // SEGMENT < n and in_bed[int(start // SEGMENT)]]
+    dreams = likely_dreams(variation, status)
+    began = datetime.fromtimestamp(t0).astimezone()      # counted from here on: no jump when daylight saving time changes
+    text = lambda seconds: (began + timedelta(seconds=seconds)).isoformat(timespec="seconds")
+    rounded = lambda value: None if not np.isfinite(value) else round(float(value), 1)
+    percentile = lambda q: rounded(np.nanpercentile(rate, q)) if breathes.any() else None
+    fives = range(0, n, 10)                              # course for overview and doctor's sheet: one value per 5 minutes
+
+    result = {
+        "version": __version__, "recording": folder.name, "segment_s": SEGMENT,
+        "start": text(0), "end": text(n * SEGMENT),
+        "in_bed_min": round(hours * 60), "calm_min": round((status == CALM).sum() * SEGMENT / 60),
+        "calm_percent": round(100 * (status == CALM).sum() / max(in_bed.sum(), 1)),
+        "movements": int(movements), "movements_per_hour": rounded(movements / hours) if hours else None,
+        "twitches_in_series": twitches_in_series(area),
+        "breathing": {"median": percentile(50), "p10": percentile(10), "p90": percentile(90)},
+        "pauses": [{"time": text(start), "seconds": round(duration, 1)} for start, duration in pauses],
+        "dreams": [{"start": text(a * SEGMENT), "end": text(b * SEGMENT)} for a, b in dreams],
+        "signal_percent": round(100 * breathes[in_bed].mean()) if in_bed.any() else 0,
+        "status": "".join(status),
+        "breathing_5min": [rounded(np.nanmedian(rate[i:i + 10])) if breathes[i:i + 10].sum() >= 3 else None for i in fives],
+        "movement_5min": [int(moving_s[i:i + 10].sum()) for i in fives],
+        "watch": compare(watch_stages, dreams, in_bed, t0, SEGMENT) if watch_stages else None,
+    }
+    (folder / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    cell = lambda value, digits=1: number(value, digits) if np.isfinite(value) else ""
+    words = {CALM: _("calm"), RESTLESS: _("restless"), EMPTY: _("empty or no data")}
+    with open(folder / "timeline.csv", "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f, delimiter=csv_delimiter())                  # so that Excel opens it with a double click
+        writer.writerow([_("time"), _("status"), _("breaths per minute"), _("variation of breath intervals in %"),
+                         _("seconds with movement")])
+        for i in range(n):
+            writer.writerow([f"{began + timedelta(seconds=i * SEGMENT):%Y-%m-%d %H:%M:%S}", words[status[i]],
+                             cell(rate[i]), cell(variation[i], 0), moving_s[i]])
+
+    hits = tiles[breathes].mean(axis=0) if breathes.any() else np.zeros(D.shape[1])
+    draw(folder / "report.png", result, t0, status, moving_s, rate, variation, smooth(variation),
+         distance.reshape(shape), hits.reshape(shape), s.area, watch_stages)
+    return result
+
+
+def load_result(folder: Path) -> dict | None:
+    file = Path(folder) / "result.json"
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
+
+
+def analyzed_nights(s: Settings) -> list[tuple[Path, dict]]:
+    """(folder, result) of all analyzed nights with at least one hour in bed, oldest first."""
+    return [(folder, r) for folder in all_nights(s) if (r := load_result(folder)) and r["in_bed_min"] >= 60]

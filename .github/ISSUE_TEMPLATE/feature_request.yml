@@ -1,0 +1,22 @@
+name: Idea
+description: Suggest something new, for example another camera, watch or language.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The goal matters more than the solution. English or German, both are fine.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to help?
+      options:
+        - label: I can test this on my own hardware.
+        - label: I would like to write it myself.

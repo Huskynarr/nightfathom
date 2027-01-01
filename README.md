@@ -1,107 +1,126 @@
-# Tiefschlaf
+# Tiefschlaf: contactless sleep tracking with an Azure Kinect
 
-Misst Schlaf mit einer Azure Kinect: Atmung, Bewegung und Atempausen, ganz ohne Kontakt und ohne ein einziges Bild zu
-speichern. Das Programm merkt selbst, wann jemand im Bett liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit.
+**English** | [Deutsch](README.de.md)
 
-![Übersicht mit drei Nächten: ein Streifen je Nacht, dazu Zeit im Bett, Ruhe, Atemzüge pro Minute und Atempausen](docs/uebersicht.png)
+[![Tests](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml)
 
-*Alle Bilder hier zeigen simulierte Nächte.*
+Tiefschlaf turns an Azure Kinect depth camera into a sleep tracker. It measures breathing rate, movement, breathing pauses and
+likely REM sleep, without touching you and without storing a single image. It notices by itself when someone is in bed and when
+they got up. In the morning the report is ready.
 
-## So läuft eine Nacht
+![Overview of three nights: one strip per night, with time in bed, calm time, breaths per minute and breathing pauses](docs/overview.png)
 
-1. **Abends** startet Windows das Programm zur eingestellten Zeit. Es wartet, bis jemand im Bett atmet.
-2. **Nachts** speichert es ein grobes Abstandsraster aus 40 × 36 Werten, fünfmal pro Sekunde. Das sind rund 15 MB pro Stunde.
-   Kurz ins Bad gehen stört nicht.
-3. **Morgens** ab 5 Uhr hört es auf, sobald das Bett 20 Minuten leer ist, wertet die Nacht aus und erneuert die Übersicht.
+*The charts on this page show simulated nights. The name is German: "Tiefschlaf" is deep sleep, and "Tiefe" means depth.*
 
-## Installieren
+## How a night works
 
-Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss, Windows 10 oder 11 und Python 3.9 bis 3.14.
-Lade das Projekt herunter (grüner Knopf **Code** > **Download ZIP**), entpacke es und öffne dort eine Eingabeaufforderung:
+1. **In the evening** Windows starts the program at the time you chose. It waits until someone breathes in the bed.
+2. **At night** it stores a coarse grid of 40 × 36 distances, five times per second. That is about 15 MB per hour.
+   A short trip to the bathroom does no harm.
+3. **In the morning**, from 5 a.m. on, it stops once the bed has been empty for 20 minutes, analyzes the night and updates the
+   overview.
+
+![Depth images of an empty bed and of the same bed with someone in it, and the coarse grid that is stored](docs/depth.png)
+
+This is what the Kinect really sees: distances, not pictures (dark = close, gray = no measurement). The grid on the right is
+everything that is kept of an image.
+
+## Install
+
+You need an Azure Kinect DK with its power supply on a USB 3 port, Windows 10 or 11, and Python 3.9 to 3.14.
+Download the project (green **Code** button > **Download ZIP**), unpack it and open a command prompt in that folder:
 
 ```
-py -m pip install ".[kamera]"
-py -m tiefschlaf einrichten --ordner D:/Schlafaufnahmen
-py -m tiefschlaf vorschau 60
-py -m tiefschlaf planen 22:30
+py -m pip install ".[camera]"
+py -m tiefschlaf setup --folder D:/Sleep
+py -m tiefschlaf preview 60
+py -m tiefschlaf schedule 22:30
 ```
 
-- `einrichten` legt fest, wo die Nächte landen. Weitere Einstellungen stehen in `tiefschlaf.ini` in deinem Benutzerordner.
-- `vorschau 60` zeigt das Tiefenbild und gibt dir 60 Sekunden, dich hinzulegen. Gut ist: Oberkörper in der Bildmitte,
-  1 bis 2 m Abstand, Blick schräg von oben, nichts im Weg.
-- `planen 22:30` startet jeden Abend um 22:30 Uhr im Hintergrund. Du musst bei Windows angemeldet sein, der Bildschirm
-  darf aus sein. Der PC bleibt wach, bis die Nacht ausgewertet ist. Wieder abschalten: `planen --aus`.
+- `setup` decides where the nights go. More settings are in `tiefschlaf.ini` in your home folder.
+- `preview 60` shows the depth image and gives you 60 seconds to lie down. A good view has your upper body in the middle of the
+  image, 1 to 2 m away, seen at an angle from above, with nothing in between. The foot end or the side of the bed both work.
+- `schedule 22:30` starts every evening at 22:30 in the background. You have to be signed in to Windows, the screen may be off.
+  The PC stays awake until the night is analyzed. `schedule --off` turns the automatic start off again.
 
-Ohne Kamera ausprobieren: `py -m pip install .` und danach `py -m tiefschlaf demo` (rechnet einige Minuten).
+![Sketch: the camera stands at the foot of the bed and looks down at the upper body from 1 to 2 m away](docs/setup.svg)
 
-## Befehle
+To try it without a camera, run `py -m pip install .` and then `py -m tiefschlaf demo` (takes a few minutes).
 
-| Befehl | Was er tut |
+## Commands
+
+| Command | What it does |
 | --- | --- |
-| `nacht` | Auf Atmung warten, aufnehmen, morgens auswerten. Das startet auch die Planung. |
-| `stopp` | Die laufende Nacht sofort beenden und auswerten, auch wenn sie im Hintergrund läuft. |
-| `aufnahme` | Sofort aufnehmen, bis du Q drückst. Mit `--minuten 5` zum Testen. |
-| `auswertung` | Die letzte Nacht neu auswerten, mit `--alle` jede. |
-| `uebersicht` | Die Seite mit allen Nächten öffnen. |
-| `arzt` | Druckfertige Zusammenfassung der letzten 3 Nächte, mit `--naechte 7` auch mehr. |
-| `uhr ORDNER` | Schlafphasen aus einem Samsung-Health-Export übernehmen und vergleichen. |
-| `planen 22:30` | Jeden Abend automatisch starten, mit `--aus` wieder abschalten. |
+| `night` | Wait for breathing, record, analyze in the morning. This is what the schedule starts. |
+| `stop` | End the running night now and analyze it, even if it runs in the background. |
+| `record` | Record right away until you press Q. Use `--minutes 5` for a test. |
+| `analyze` | Analyze the last night again, or every night with `--all`. |
+| `overview` | Open the page with all nights. |
+| `doctor` | Printable summary of the last 3 nights for your doctor, or more with `--nights 7`. |
+| `watch FOLDER` | Import sleep stages from a Samsung Health export and compare them. |
+| `schedule 22:30` | Start automatically every evening, `--off` turns it off again. |
 
-Vor jedem Befehl steht `py -m tiefschlaf`.
+Put `py -m tiefschlaf` in front of every command.
 
-## Was gemessen wird
+## Languages
 
-![Nachtbericht mit Verlauf von Bewegung, Atemfrequenz und Schwankung der Atemabstände](docs/nachtbericht.png)
+Messages, reports, overview and doctor's summary come in English and German. Tiefschlaf follows the language of Windows.
+`setup --language de` sets it by hand.
 
-- **Atmung:** Die Decke hebt sich bei jedem Atemzug um wenige Millimeter. Das Programm sucht Felder, die gemeinsam im
-  Atemtakt schwingen. Das klappt auch zugedeckt.
-- **Bewegung:** Springt der Abstand in einer Sekunde um mehr als 15 mm, zählt das Feld als bewegt.
-- **Atempausen:** Mindestens 10 Sekunden ohne sichtbare Atembewegung, mitten in ruhigem Atem.
-- **Vermuteter Traumschlaf:** Im REM-Schlaf wird der Atem unregelmäßig. Das ist eine Schätzung, keine Messung.
+To add a language, copy [`locales/de.json`](src/tiefschlaf/locales/de.json), translate the right-hand side and open a pull
+request. No code is needed, and a test tells you if something is missing.
 
-Jede Nacht bekommt einen Ordner mit `bericht.png`, `verlauf.csv` (alle 30 Sekunden, für Excel) und `ergebnis.json`.
+## What it measures
 
-Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein:
-`einrichten --bereich 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft dabei.
+![Nightly report with movement, breathing rate and the variation of breath intervals over time](docs/report.png)
 
-## Mit der Samsung-Uhr vergleichen
+- **Breathing:** With every breath the blanket rises by a few millimeters. The program looks for tiles that swing together at a
+  breathing rhythm. This works under a blanket too.
+- **Movement:** A tile counts as moving when its distance jumps by more than 15 mm within a second.
+- **Breathing pauses:** At least 10 seconds without visible breathing movement in the middle of calm breathing.
+- **Likely REM sleep:** In REM sleep breathing becomes irregular. This is an estimate, not a measurement.
 
-1. In Samsung Health: **Einstellungen** > **Persönliche Daten herunterladen**.
-2. Den Ordner `samsunghealth_...` vom Handy auf den PC kopieren.
-3. `py -m tiefschlaf uhr C:/Users/du/Downloads/samsunghealth_...`
+Every night gets a folder with `report.png`, `timeline.csv` (every 30 seconds, for Excel) and `result.json`.
 
-Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
+If something next to the bed moves (a fan, a curtain, a pet's basket), narrow down the area: `setup --area 0 12 34 36`
+(first column, first row, last column, last row). The map in the report helps with that.
 
-## Grenzen
+## Compare it with a Samsung watch
 
-- **Kein Medizinprodukt.** Eine Schlafapnoe lässt sich damit weder feststellen noch ausschließen. Bei obstruktiven Pausen
-  bewegt sich der Brustkorb weiter, solche Pausen kann die Kamera übersehen.
-- Luftstrom, Sauerstoff, Puls, Hirnströme und Schnarchen werden nicht gemessen.
-- Ausgelegt ist es für eine Person. Zu zweit im Bild ist nicht klar, wessen Atem gezählt wird.
-- **Stand der Prüfung:** Die Auswertung ist an zwei echten Nächten einer Person und an simulierten Nächten geprüft,
-  der automatische Ablauf bisher nur in der Simulation.
+1. In Samsung Health: **Settings** > **Download personal data**.
+2. Copy the folder `samsunghealth_...` from the phone to the PC.
+3. `py -m tiefschlaf watch C:/Users/you/Downloads/samsunghealth_...`
 
-## Datenschutz
+Report, overview and doctor's summary then show the sleep stages of the watch as well.
 
-Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Das Tiefenbild wird im Arbeitsspeicher auf 40 × 36 Werte verkleinert und dann
-verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte und Uhr-Exporte stehen in der `.gitignore`, und
-ein Test schlägt an, falls sie trotzdem im Repository landen.
+## Limits
 
-## Mitmachen
+- **Not a medical device.** It can neither confirm nor rule out sleep apnea. During obstructive pauses the chest keeps moving, so
+  the camera can miss them.
+- It does not measure air flow, oxygen, pulse, brain waves or snoring.
+- It is made for one person. With two people in view it is unclear whose breathing is counted.
+- **What has been tested:** the analysis on two real nights of one person and on simulated nights, the automatic recording only
+  in the simulation so far.
+
+## Privacy
+
+The color camera stays off and no sound is recorded. The depth image is reduced to 40 × 36 values in memory and then thrown away.
+The program sends nothing to the internet. Recordings, reports and watch exports are listed in `.gitignore`, and a test fails if
+they end up in the repository anyway.
+
+## Contribute
+
+Ideas, bug reports, translations and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how it works, and everyone
+follows the [code of conduct](CODE_OF_CONDUCT.md). Please never post real sleep data. Report security and privacy problems
+[privately](SECURITY.md).
+
+The tests need no camera, because `simulation.py` plays nights with known breaths, pauses and dreams in time lapse:
 
 ```
 py -m pip install -e ".[test]"
 py -m pytest
 ```
 
-Die Tests brauchen keine Kamera: `simulation.py` spielt Nächte mit bekannten Atemzügen, Pausen und Traumphasen im Zeitraffer
-ab. Der Code liegt in `src/tiefschlaf`, der Ablauf in `automatik.py`, die Atemerkennung in `atmung.py`.
+## License
 
-Lizenz: [MIT](LICENSE)
-
-## In English
-
-Tiefschlaf ("deep sleep", and *Tiefe* means depth) tracks sleep with an Azure Kinect depth camera. It starts every evening,
-waits until someone breathes in bed, records a 40 × 36 distance grid at 5 Hz (about 15 MB per hour, no images), stops in the
-morning and writes a report with breathing rate, movement, breathing pauses and likely REM phases. Try it without a camera:
-`py -m pip install .`, then `py -m tiefschlaf demo`. The interface is in German. It is not a medical device.
+[MIT](LICENSE). What is new in each version is in the [changelog](CHANGELOG.md).

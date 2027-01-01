@@ -1,0 +1,126 @@
+# Tiefschlaf: Schlaf messen mit der Azure Kinect
+
+[English](README.md) | **Deutsch**
+
+[![Tests](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml)
+
+Tiefschlaf macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
+vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
+liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit.
+
+![Übersicht mit drei Nächten: ein Streifen je Nacht, dazu Zeit im Bett, Ruhe, Atemzüge pro Minute und Atempausen](docs/overview.de.png)
+
+*Die Diagramme auf dieser Seite zeigen simulierte Nächte.*
+
+## So läuft eine Nacht
+
+1. **Abends** startet Windows das Programm zur eingestellten Zeit. Es wartet, bis jemand im Bett atmet.
+2. **Nachts** speichert es ein grobes Abstandsraster aus 40 × 36 Werten, fünfmal pro Sekunde. Das sind rund 15 MB pro Stunde.
+   Kurz ins Bad gehen stört nicht.
+3. **Morgens** ab 5 Uhr hört es auf, sobald das Bett 20 Minuten leer ist, wertet die Nacht aus und erneuert die Übersicht.
+
+![Tiefenbilder vom leeren Bett und vom selben Bett mit jemandem darin, daneben das grobe Raster, das gespeichert wird](docs/depth.de.png)
+
+Das sieht die Kinect wirklich: Abstände statt Bilder (dunkel = nah, grau = keine Messung). Das Raster rechts ist alles, was von
+einem Bild übrig bleibt.
+
+## Installieren
+
+Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss, Windows 10 oder 11 und Python 3.9 bis 3.14.
+Lade das Projekt herunter (grüner Knopf **Code** > **Download ZIP**), entpacke es und öffne dort eine Eingabeaufforderung:
+
+```
+py -m pip install ".[camera]"
+py -m tiefschlaf setup --folder D:/Schlaf
+py -m tiefschlaf preview 60
+py -m tiefschlaf schedule 22:30
+```
+
+- `setup` legt fest, wo die Nächte landen. Weitere Einstellungen stehen in `tiefschlaf.ini` in deinem Benutzerordner.
+- `preview 60` zeigt das Tiefenbild und gibt dir 60 Sekunden, dich hinzulegen. Gut ist: Oberkörper in der Bildmitte,
+  1 bis 2 m Abstand, Blick schräg von oben, nichts im Weg. Vom Fußende oder von der Seite geht beides.
+- `schedule 22:30` startet jeden Abend um 22:30 Uhr im Hintergrund. Du musst bei Windows angemeldet sein, der Bildschirm
+  darf aus sein. Der PC bleibt wach, bis die Nacht ausgewertet ist. Wieder abschalten: `schedule --off`.
+
+![Skizze: Die Kamera steht am Fußende und schaut aus 1 bis 2 m schräg von oben auf den Oberkörper](docs/setup.de.svg)
+
+Ohne Kamera ausprobieren: `py -m pip install .` und danach `py -m tiefschlaf demo` (rechnet einige Minuten).
+
+## Befehle
+
+| Befehl | Was er tut |
+| --- | --- |
+| `night` | Auf Atmung warten, aufnehmen, morgens auswerten. Das startet auch die Planung. |
+| `stop` | Die laufende Nacht sofort beenden und auswerten, auch wenn sie im Hintergrund läuft. |
+| `record` | Sofort aufnehmen, bis du Q drückst. Mit `--minutes 5` zum Testen. |
+| `analyze` | Die letzte Nacht neu auswerten, mit `--all` jede. |
+| `overview` | Die Seite mit allen Nächten öffnen. |
+| `doctor` | Druckfertige Zusammenfassung der letzten 3 Nächte für den Arzt, mit `--nights 7` auch mehr. |
+| `watch ORDNER` | Schlafphasen aus einem Samsung-Health-Export übernehmen und vergleichen. |
+| `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. |
+
+Vor jedem Befehl steht `py -m tiefschlaf`.
+
+## Sprachen
+
+Meldungen, Berichte, Übersicht und Arztblatt gibt es auf Deutsch und Englisch. Tiefschlaf richtet sich nach der Sprache von
+Windows. Mit `setup --language en` stellst du sie von Hand ein.
+
+Eine Sprache ergänzen: [`locales/de.json`](src/tiefschlaf/locales/de.json) kopieren, die rechte Seite übersetzen und einen Pull
+Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas fehlt.
+
+## Was gemessen wird
+
+![Nachtbericht mit Verlauf von Bewegung, Atemfrequenz und Schwankung der Atemabstände](docs/report.de.png)
+
+- **Atmung:** Die Decke hebt sich bei jedem Atemzug um wenige Millimeter. Das Programm sucht Felder, die gemeinsam im
+  Atemtakt schwingen. Das klappt auch zugedeckt.
+- **Bewegung:** Springt der Abstand in einer Sekunde um mehr als 15 mm, zählt das Feld als bewegt.
+- **Atempausen:** Mindestens 10 Sekunden ohne sichtbare Atembewegung, mitten in ruhigem Atem.
+- **Vermuteter Traumschlaf:** Im REM-Schlaf wird der Atem unregelmäßig. Das ist eine Schätzung, keine Messung.
+
+Jede Nacht bekommt einen Ordner mit `report.png`, `timeline.csv` (alle 30 Sekunden, für Excel) und `result.json`.
+
+Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein:
+`setup --area 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft dabei.
+
+## Mit der Samsung-Uhr vergleichen
+
+1. In Samsung Health: **Einstellungen** > **Persönliche Daten herunterladen**.
+2. Den Ordner `samsunghealth_...` vom Handy auf den PC kopieren.
+3. `py -m tiefschlaf watch C:/Users/du/Downloads/samsunghealth_...`
+
+Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
+
+## Grenzen
+
+- **Kein Medizinprodukt.** Eine Schlafapnoe lässt sich damit weder feststellen noch ausschließen. Bei obstruktiven Pausen
+  bewegt sich der Brustkorb weiter, solche Pausen kann die Kamera übersehen.
+- Luftstrom, Sauerstoff, Puls, Hirnströme und Schnarchen werden nicht gemessen.
+- Ausgelegt ist es für eine Person. Zu zweit im Bild ist nicht klar, wessen Atem gezählt wird.
+- **Stand der Prüfung:** Die Auswertung ist an zwei echten Nächten einer Person und an simulierten Nächten geprüft,
+  der automatische Ablauf bisher nur in der Simulation.
+
+## Datenschutz
+
+Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Das Tiefenbild wird im Arbeitsspeicher auf 40 × 36 Werte verkleinert und
+dann verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte und Uhr-Exporte stehen in der `.gitignore`, und ein
+Test schlägt an, falls sie trotzdem im Repository landen.
+
+## Mitmachen
+
+Ideen, Fehlermeldungen, Übersetzungen und Code sind willkommen, auch auf Deutsch. Wie das geht, steht in
+[CONTRIBUTING.md](CONTRIBUTING.md) (auf Englisch), für alle gilt der [Verhaltenskodex](CODE_OF_CONDUCT.md). Bitte nie echte
+Schlafdaten veröffentlichen. Sicherheits- und Datenschutzprobleme bitte [vertraulich melden](SECURITY.md).
+
+Die Tests brauchen keine Kamera, denn `simulation.py` spielt Nächte mit bekannten Atemzügen, Pausen und Traumphasen im
+Zeitraffer ab:
+
+```
+py -m pip install -e ".[test]"
+py -m pytest
+```
+
+## Lizenz
+
+[MIT](LICENSE). Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md).

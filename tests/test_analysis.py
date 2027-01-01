@@ -1,0 +1,100 @@
+import csv
+import json
+import shutil
+from dataclasses import replace
+from datetime import datetime
+
+import numpy as np
+import pytest
+
+from conftest import at
+from tiefschlaf import doctor, i18n, overview
+from tiefschlaf.analysis import CALM, EMPTY, analyze, likely_dreams, twitches_in_series
+from tiefschlaf.page import evening_of, in_bed
+
+
+@pytest.fixture(scope="module")
+def result(recorded):
+    s, folder, _messages = recorded
+    stages = [{"stage": "rem", "start": at("04:31"), "end": at("04:45")}, {"stage": "light", "start": at("04:45"), "end": at("05:30")},
+              {"stage": "rem", "start": at("05:30"), "end": at("05:44")}, {"stage": "awake", "start": at("05:44"), "end": at("05:59")}]
+    return analyze(folder, s, stages, lambda _text: None)
+
+
+def minutes(text):
+    return (datetime.fromisoformat(text).timestamp() - at("03:30")) / 60
+
+
+def test_time_in_bed(result):
+    assert result["in_bed_min"] == pytest.approx(124, abs=3)                # 20 to 80 and 86 to 150
+    start, end = in_bed(result)
+    assert f"{start:%H:%M}" in ("03:49", "03:50") and f"{end:%H:%M}" in ("06:00", "06:01")
+    assert f"{evening_of(result):%d.%m.}" == "14.01."                       # four in the morning belongs to the evening before
+
+
+def test_breathing_and_pause(result):
+    assert result["breathing"]["median"] == pytest.approx(15, abs=1.2) and result["signal_percent"] > 90
+    assert len(result["pauses"]) == 1
+    assert minutes(result["pauses"][0]["time"]) == pytest.approx(105, abs=0.5)
+    assert result["pauses"][0]["seconds"] == pytest.approx(14, abs=3)
+
+
+def test_dreams_and_watch(result):
+    assert [round(minutes(p["start"]), -1) for p in result["dreams"]] == [60, 120]
+    assert result["watch"]["rem_phases"] == result["watch"]["rem_found"] == 2
+    assert result["watch"]["kappa_rem"] > 0.5
+    assert result["watch"]["minutes"] == {"awake": 15, "light": 45, "deep": 0, "rem": 28}
+
+
+def test_files(recorded, result):
+    folder = recorded[1]
+    assert json.loads((folder / "result.json").read_text(encoding="utf-8")) == result
+    assert (folder / "report.png").stat().st_size > 50_000
+    rows = list(csv.reader((folder / "timeline.csv").read_text(encoding="utf-8-sig").splitlines()))
+    assert len(rows) == len(result["status"]) + 1 and rows[60][1] == "calm" and "." in rows[60][2]
+
+
+@pytest.mark.parametrize("language, words", [
+    ("en", ("1 night", "2 of 2", "Sleep measurement at home", "14 Jan 2026", "15.1", "2 nights")),
+    ("de", ("1 Nacht", "2 von 2", "Schlafmessung zu Hause", "14.01.2026", "15,1", "2 Nächte"))])
+def test_pages(recorded, result, language, words):
+    i18n.use(language)
+    s, folder, _messages = recorded
+    table = overview.write(s).read_text(encoding="utf-8")
+    sheet = doctor.write(s).read_text(encoding="utf-8")
+    assert f'href="{folder.name}/report.png"' in table and words[0] in table and words[1] in table
+    assert all(word in sheet for word in words[2:5]) and f'<html lang="{language}">' in sheet
+    mixed = doctor.page([{**result, "watch": None}, result])
+    assert mixed.count("<figure>") == 2 and words[5] in mixed
+    for html in (table, sheet):                                             # one file, nothing is loaded from elsewhere
+        body = html.split("<body>")[1]
+        assert "<script" not in html and "src=" not in html and "@import" not in html
+        assert "nan" not in body.lower() and "{" not in body
+
+
+def test_wrong_area_finds_nobody(recorded, tmp_path):
+    """Area next to the bed: no breathing, no night in the overview, but no crash either."""
+    s, folder, _messages = recorded
+    copy = tmp_path / "ssd" / folder.name
+    shutil.copytree(folder, copy)
+    s = replace(s, folder=tmp_path / "ssd", fallback=tmp_path / "ssd", area=(0, 0, 6, 6))
+    r = analyze(copy, s, say=lambda _text: None)
+    assert r["in_bed_min"] == 0 and r["breathing"]["median"] is None and r["pauses"] == []
+    assert overview.write(s) is None and doctor.write(s) is None
+
+
+def test_rules_for_dreams():
+    status, variation = np.array([CALM] * 400, object), np.full(400, 5.0)
+    variation[10:40] = variation[100:130] = variation[145:160] = variation[300:304] = 25
+    # Falling asleep does not count, less than 10 min apart belongs together, 2 min are too short
+    [(start, end)] = likely_dreams(variation, status)
+    assert start == pytest.approx(100, abs=3) and end == pytest.approx(160, abs=3)
+    assert likely_dreams(variation, np.array([EMPTY] * 400, object)) == []
+
+
+def test_twitches_only_in_series():
+    area = np.zeros(2000)
+    area[[100, 130, 160, 190, 220]] = 5                                     # five, every 30 seconds
+    area[[800, 830]] = 5                                                    # only two
+    area[1200:1240] = 60                                                    # a turn
+    assert twitches_in_series(area) == 5

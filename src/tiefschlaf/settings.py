@@ -1,0 +1,125 @@
+"""Settings: the defaults live here, your own values in tiefschlaf.ini in your home folder."""
+
+from __future__ import annotations
+
+import configparser
+import os
+from dataclasses import dataclass
+from datetime import datetime, time
+from pathlib import Path
+
+from tiefschlaf.i18n import _, languages
+
+WHOLE_IMAGE = (0, 0, 40, 36)
+
+
+@dataclass(frozen=True)
+class Settings:
+    folder: Path = Path.home() / "SleepRecordings"
+    fallback: Path = Path.home() / "SleepRecordings"
+    area: tuple = WHOLE_IMAGE
+    earliest_end: time = time(5, 0)
+    latest_end: time = time(12, 0)
+    empty_minutes: int = 20
+    watch_export: Path | None = None
+    language: str = "auto"
+
+
+def ini_file() -> Path:
+    return Path(os.environ.get("TIEFSCHLAF_INI") or Path.home() / "tiefschlaf.ini")
+
+
+def clock(text: str) -> time:
+    """Understands 7:30, 7.30 and 7."""
+    text = text.strip().replace(".", ":")
+    return datetime.strptime(text if ":" in text else text + ":00", "%H:%M").time()
+
+
+def parse_area(text: str) -> tuple:
+    c0, r0, c1, r1 = (int(number) for number in text.replace(",", " ").split())
+    if not (0 <= c0 < c1 <= 40 and 0 <= r0 < r1 <= 36):
+        raise ValueError(_("The area has to lie within the 40 x 36 grid, for example 0 12 34 36."))
+    return c0, r0, c1, r1
+
+
+def parse_language(text: str) -> str:
+    if text not in ("auto", *languages()):
+        raise ValueError(_("Available: {languages}", languages=", ".join(("auto", *languages()))))
+    return text
+
+
+def load(file: Path | None = None) -> Settings:
+    file = file or ini_file()
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.read(file, encoding="utf-8-sig")
+    path = lambda text: Path(text).expanduser()
+    fields = {
+        "language": ("general", "language", parse_language),
+        "folder": ("folders", "recordings", path),
+        "fallback": ("folders", "fallback", path),
+        "area": ("bed", "area", parse_area),
+        "earliest_end": ("night", "earliest_end", clock),
+        "latest_end": ("night", "latest_end", clock),
+        "empty_minutes": ("night", "empty_minutes", int),
+        "watch_export": ("watch", "export", path),
+    }
+    found = {}
+    for field, (section, name, convert) in fields.items():
+        text = ini.get(section, name, fallback="").strip()
+        if text:
+            try:
+                found[field] = convert(text)
+            except ValueError as error:
+                raise SystemExit(_("{file}: I do not understand {name} = {text}.", file=file, name=name, text=text) + f" {error}")
+    return Settings(**found)
+
+
+def save(s: Settings, file: Path | None = None) -> Path:
+    file = file or ini_file()
+    file.write_text("\n".join([
+        "# " + _("Tiefschlaf settings. Save the file after editing, the next start uses the new values."),
+        "",
+        "[general]",
+        "# " + _("Language of messages and reports: {languages}", languages=", ".join(("auto", *languages()))),
+        f"language = {s.language}",
+        "",
+        "[folders]",
+        "# " + _("All nights go here. If the drive is not connected, the fallback folder is used."),
+        f"recordings = {s.folder.as_posix()}",
+        f"fallback = {s.fallback.as_posix()}",
+        "",
+        "[bed]",
+        "# " + _("Evaluated part of the 40 x 36 grid: first column, first row, last column, last row."),
+        "# " + _("The map in the nightly report shows it as a frame. 0 0 40 36 is the whole image."),
+        f"area = {' '.join(map(str, s.area))}",
+        "",
+        "[night]",
+        "# " + _("Before earliest_end an empty bed only pauses the recording, after that the night is over."),
+        f"earliest_end = {s.earliest_end:%H:%M}",
+        f"latest_end = {s.latest_end:%H:%M}",
+        "# " + _("The bed has to be empty for this many minutes to count as left."),
+        f"empty_minutes = {s.empty_minutes}",
+        "",
+        "[watch]",
+        "# " + _("Folder with your Samsung Health exports (empty = no watch)."),
+        f"export = {s.watch_export.as_posix() if s.watch_export else ''}",
+        "",
+    ]), encoding="utf-8")
+    return file
+
+
+def target_folder(s: Settings, say=print) -> Path:
+    """The configured folder, or the fallback while its drive is missing."""
+    try:
+        s.folder.mkdir(parents=True, exist_ok=True)
+        return s.folder
+    except OSError:
+        say(_("{folder} is not available, using {fallback} instead.", folder=s.folder, fallback=s.fallback))
+        s.fallback.mkdir(parents=True, exist_ok=True)
+        return s.fallback
+
+
+def all_nights(s: Settings) -> list[Path]:
+    """All recording folders, oldest first. Their names begin with date and time."""
+    folders = {file.parent.name: file.parent for base in (s.fallback, s.folder) for file in base.glob("*/info.json")}
+    return [folders[name] for name in sorted(folders)]

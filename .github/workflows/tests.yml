@@ -22,23 +22,23 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install ".[kamera,test]"
+      - run: python -m pip install ".[camera,test]"
       - run: python -m pytest
-      - name: Aufgabe in Windows anlegen, prüfen und wieder löschen
+      - name: Create, check and remove the scheduled task in Windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -m tiefschlaf planen 22:30
-          $aufgabe = Get-ScheduledTask -TaskName Tiefschlaf
-          $aufgabe.Actions | Format-List Execute, Arguments
-          if ("$($aufgabe.Triggers[0].StartBoundary)" -notlike '*T22:30*') { throw 'Die Startzeit stimmt nicht.' }
-          python -m tiefschlaf planen --aus
-          if (Get-ScheduledTask -TaskName Tiefschlaf -ErrorAction SilentlyContinue) { throw 'Die Aufgabe ist noch da.' }
+          python -m tiefschlaf schedule 22:30
+          $task = Get-ScheduledTask -TaskName Tiefschlaf
+          $task.Actions | Format-List Execute, Arguments
+          if ("$($task.Triggers[0].StartBoundary)" -notlike '*T22:30*') { throw 'The start time is wrong.' }
+          python -m tiefschlaf schedule --off
+          if (Get-ScheduledTask -TaskName Tiefschlaf -ErrorAction SilentlyContinue) { throw 'The task is still there.' }
 
-  keine-schlafdaten:
+  no-sleep-data:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Im Repository dürfen keine Aufnahmen und Gesundheitsdaten liegen
+      - name: No recordings or health data in the repository
         run: |
-          if git ls-files | grep -E '\.npz$|(ergebnis\.json|verlauf\.csv|tiefschlaf\.ini)$|samsung.*\.csv$'; then exit 1; fi
+          if git ls-files | grep -E '\.npz$|(result\.json|timeline\.csv|tiefschlaf\.ini)$|samsung.*\.csv$'; then exit 1; fi
