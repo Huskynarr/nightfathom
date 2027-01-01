@@ -28,6 +28,10 @@ py -m pytest
 
 On Linux and macOS use `python3` instead of `py`. The tests take about two minutes.
 
+To try a command without a camera, set the variable `NIGHTFATHOM_CAMERA`. With `simulated` every command plays a short night in time
+lapse, with `live` somebody lies in the bed in real time. `tests/cli` uses this to try the installed program in PowerShell
+(`smoke.ps1`) and in Debian or Ubuntu (`smoke.sh`).
+
 ## Where things are
 
 | File in `src/nightfathom` | Job |

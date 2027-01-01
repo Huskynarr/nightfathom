@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import time
 
@@ -110,3 +111,12 @@ class Kinect:
                 device.stop()
             except Exception:                            # cable pulled: nothing left to save here
                 pass
+
+
+def new_camera():
+    """The Kinect, or a simulated one if NIGHTFATHOM_CAMERA says so (for tests, and for trying things out without a camera)."""
+    kind = os.environ.get("NIGHTFATHOM_CAMERA")
+    if kind:
+        from nightfathom.simulation import simulated
+        return simulated(kind)
+    return Kinect()

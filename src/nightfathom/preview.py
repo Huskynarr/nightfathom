@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from nightfathom.camera import CameraError, Kinect
+from nightfathom.camera import CameraError, new_camera
 from nightfathom.i18n import _, number
 from nightfathom.settings import Settings, target_folder
 from nightfathom.themes import active
@@ -27,7 +27,7 @@ def preview(s: Settings, seconds=0, camera=None) -> Path | None:
     import matplotlib.pyplot as plt
 
     colors = plt.get_cmap("Blues_r").with_extremes(bad="#ffc9ae")
-    camera = camera or Kinect()
+    camera = camera or new_camera()
     try:
         camera.open()
     except CameraError as error:

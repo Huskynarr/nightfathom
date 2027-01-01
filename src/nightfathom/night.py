@@ -14,7 +14,7 @@ import numpy as np
 
 from nightfathom import status
 from nightfathom.breathing import MIN_QUALITY, SURE_QUALITY, WINDOW, breathing_quality
-from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, CameraError, Kinect
+from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, CameraError, new_camera
 from nightfathom.i18n import _
 from nightfathom.settings import Settings, target_folder
 from nightfathom.storage import Writer
@@ -144,7 +144,7 @@ def record_night(s: Settings, camera=None, say=print, at_once=False, minutes=Non
     at_once: do not wait for breathing, record right away (until Q, stop, minutes or latest_end).
     """
     with _keys_without_enter():
-        return _record(s, camera or Kinect(), say, at_once, minutes)
+        return _record(s, camera or new_camera(), say, at_once, minutes)
 
 
 def _record(s, camera, say, at_once, minutes):

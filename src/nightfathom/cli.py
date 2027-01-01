@@ -24,6 +24,9 @@ for stream in (sys.stdout, sys.stderr):                  # None when Windows sta
         stream.reconfigure(encoding="utf-8", errors="replace")
 
 
+_open_results = True
+
+
 def logger(s, now=datetime.now):
     """Messages go to the console and to nightfathom.log, because the scheduled night runs without a window."""
     def say(text):
@@ -71,7 +74,7 @@ def _slides(folder, r, say):
 
 
 def _open(file):
-    if file:
+    if file and _open_results:
         webbrowser.open(Path(file).resolve().as_uri())
 
 
@@ -117,7 +120,9 @@ def tell_status(s) -> str:
     if running:
         text = {"waiting": _("waiting until someone is in bed"), "recording": _("recording"),
                 "analyzing": _("analyzing the night")}[running["state"]]
-        lines.append((_("Now"), text + ", " + _("started at {time}", time=f"{datetime.fromisoformat(running['since']):%H:%M}")))
+        if "since" in running:
+            text += ", " + _("started at {time}", time=f"{datetime.fromisoformat(running['since']):%H:%M}")
+        lines.append((_("Now"), text))
         lines.append((_("Last message"), running.get("message", "–")))
     else:
         lines.append((_("Now"), _("no night is running")))
@@ -163,6 +168,7 @@ def _main(arguments):
     themes.use(s.theme)
     p = argparse.ArgumentParser(prog="nightfathom", description=_("Track sleep with a depth camera, without storing images."))
     p.add_argument("--version", action="version", version=f"Nightfathom {__version__}")
+    p.add_argument("--no-open", action="store_true", help=_("do not open results in the browser"))
     commands = p.add_subparsers(dest="command", metavar=_("COMMAND"))
     c = commands.add_parser("setup", help=_("create or change the settings ({file})", file=ini_file()))
     c.add_argument("--folder", type=Path, help=_("where the nights go, for example D:/Sleep"))
@@ -201,6 +207,8 @@ def _main(arguments):
     c.add_argument("--nights", type=int, default=3)
     c.add_argument("--folder", type=Path, default=Path("nightfathom-demo"))
     a = p.parse_args(arguments)
+    global _open_results
+    _open_results = not a.no_open
 
     if not a.command:
         p.print_help()

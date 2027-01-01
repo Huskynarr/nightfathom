@@ -24,9 +24,19 @@ def english_and_light(monkeypatch):
     themes.use("auto")
 
 
+@pytest.fixture(autouse=True, scope="session")
+def no_files_at_home(tmp_path_factory):
+    """A test run must not end a real night or be mistaken for one. This here is for the fixtures that all tests share."""
+    home = tmp_path_factory.mktemp("home")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr("nightfathom.night.STOP_FILE", home / "stop")
+        patch.setattr("nightfathom.status.FILE", home / "status")
+        yield
+
+
 @pytest.fixture(autouse=True)
 def own_files(tmp_path, monkeypatch):
-    """A test run must not end a real night or be mistaken for one."""
+    """And every test gets its own."""
     monkeypatch.setattr("nightfathom.night.STOP_FILE", tmp_path / "stop")
     monkeypatch.setattr("nightfathom.status.FILE", tmp_path / "status")
     monkeypatch.setattr("nightfathom.status._current", {})

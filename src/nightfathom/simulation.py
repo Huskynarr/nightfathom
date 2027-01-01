@@ -6,9 +6,12 @@ breathing pauses, turns, twitches, getting up. Times in the script are minutes s
 
 from __future__ import annotations
 
+import time
+from datetime import datetime
+
 import numpy as np
 
-from nightfathom.camera import FPS, GRID, UNIT_MM, CameraError
+from nightfathom.camera import FPS, GRID, TILE, UNIT_MM, CameraError
 
 ROW, COLUMN = np.mgrid[0:GRID[0], 0:GRID[1]].astype(float) * 8 + 4
 CORNERS = ((COLUMN - 160) / 175) ** 2 + ((ROW - 144) / 165) ** 2 > 1
@@ -49,6 +52,10 @@ class SimKinect:
         if number // BLOCK != self._block[0]:
             self._block = (number // BLOCK, self._frames(number // BLOCK * BLOCK))
         return self._block[1][number % BLOCK]
+
+    def depth_image(self):
+        """In mm and with 320 x 288 pixels like the real one (for the preview)."""
+        return np.kron(np.round(self.read() * UNIT_MM).astype(np.uint16), np.ones((TILE, TILE), np.uint16))
 
     def close(self):
         self._is_open = False
@@ -130,3 +137,27 @@ class SimKinect:
         values = np.rint(distance / UNIT_MM).astype(np.uint16)
         values[:, CORNERS] = 0
         return values
+
+
+class LiveKinect(SimKinect):
+    """The same in real time: somebody already lies in bed."""
+
+    def __init__(self, start: float, **script):
+        super().__init__(start, **{"in_bed": ((-60, 480),), **script})
+        self._began = time.monotonic()
+
+    def sleep(self, seconds):
+        time.sleep(seconds)
+        super().sleep(seconds)
+
+    def read(self):
+        time.sleep(max(0.0, self._began + self._t + 1 / FPS - time.monotonic()))
+        return super().read()
+
+
+def simulated(kind: str):
+    """For the variable NIGHTFATHOM_CAMERA: "simulated" plays a short night in time lapse, "live" runs in real time."""
+    if kind == "live":
+        return LiveKinect(time.time())
+    early = datetime.now().replace(hour=3, minute=30, second=0, microsecond=0)
+    return SimKinect(early.timestamp(), in_bed=((10, 130),), dreams=((60, 75),), pauses=((90, 13),), turn_every=(4, 14))

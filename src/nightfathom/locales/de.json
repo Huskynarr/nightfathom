@@ -37,6 +37,7 @@
   "Automatic start": "Automatischer Start",
   "Recordings": "Aufnahmen",
   "Track sleep with a depth camera, without storing images.": "Schlaf mit einer Tiefenkamera messen, ohne Bilder zu speichern.",
+  "do not open results in the browser": "Ergebnisse nicht im Browser öffnen",
   "COMMAND": "BEFEHL",
   "create or change the settings ({file})": "Einstellungen anlegen oder ändern ({file})",
   "where the nights go, for example D:/Sleep": "wohin die Nächte sollen, zum Beispiel D:/Schlaf",
