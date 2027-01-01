@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.10.0] - 2027-01-01
+
 ### Added
 - Every night as a presentation with five slides: PowerPoint with editable texts, PDF, or images with `export --format png`.
   PowerPoint needs one more package: `py -m pip install ".[camera,export]"`
@@ -30,5 +32,6 @@ First version.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/tiefschlaf/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/Huskynarr/tiefschlaf/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Huskynarr/tiefschlaf/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Huskynarr/tiefschlaf/releases/tag/v0.9.0
