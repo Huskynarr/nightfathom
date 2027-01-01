@@ -1,0 +1,44 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: "3.9" }
+          - { os: windows-latest, python: "3.14" }
+          - { os: ubuntu-latest, python: "3.14" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[kamera,test]"
+      - run: python -m pytest
+      - name: Aufgabe in Windows anlegen, prüfen und wieder löschen
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m tiefschlaf planen 22:30
+          $aufgabe = Get-ScheduledTask -TaskName Tiefschlaf
+          $aufgabe.Actions | Format-List Execute, Arguments
+          if ("$($aufgabe.Triggers[0].StartBoundary)" -notlike '*T22:30*') { throw 'Die Startzeit stimmt nicht.' }
+          python -m tiefschlaf planen --aus
+          if (Get-ScheduledTask -TaskName Tiefschlaf -ErrorAction SilentlyContinue) { throw 'Die Aufgabe ist noch da.' }
+
+  keine-schlafdaten:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Im Repository dürfen keine Aufnahmen und Gesundheitsdaten liegen
+        run: |
+          if git ls-files | grep -E '\.npz$|(ergebnis\.json|verlauf\.csv|tiefschlaf\.ini)$|samsung.*\.csv$'; then exit 1; fi
