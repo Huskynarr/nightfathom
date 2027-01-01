@@ -39,7 +39,7 @@ On Linux and macOS use `python3` instead of `py`. The tests take about two minut
 | `overview.py`, `doctor.py`, `page.py` | The HTML pages |
 | `watch.py` | Import and compare the sleep stages of a watch |
 | `cli.py`, `settings.py`, `schedule.py` | Commands, settings file, Windows Task Scheduler |
-| `i18n.py`, `locales/` | Languages |
+| `i18n.py`, `locales/`, `themes.py` | Languages and colors |
 
 To support another camera, write a class with the same five methods that returns the 40 × 36 grid. Nothing else needs to change.
 
@@ -55,6 +55,7 @@ To support another camera, write a class with the same five methods that returns
 ## Rules for code
 
 - Every text a person can see goes through `_("English text")` and into every file in `locales/`.
+- Colors come from `themes.py` only. A test checks that text and marks stay readable in every theme.
 - New measurements need a test with a simulated night whose true values are known.
 - Only NumPy and Matplotlib as dependencies, and no internet access at run time. That is a promise to the users.
 - Code, comments and commit messages are in English.

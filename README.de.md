@@ -8,7 +8,10 @@ Tiefschlaf macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst
 vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
 liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit.
 
-![Übersicht mit drei Nächten: ein Streifen je Nacht, dazu Zeit im Bett, Ruhe, Atemzüge pro Minute und Atempausen](docs/overview.de.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview.de-dark.png">
+  <img alt="Übersicht mit drei Nächten: ein Streifen je Nacht, dazu Zeit im Bett, Ruhe, Atemzüge pro Minute und Atempausen" src="docs/overview.de.png">
+</picture>
 
 *Die Diagramme auf dieser Seite zeigen simulierte Nächte.*
 
@@ -19,7 +22,10 @@ liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit.
    Kurz ins Bad gehen stört nicht.
 3. **Morgens** ab 5 Uhr hört es auf, sobald das Bett 20 Minuten leer ist, wertet die Nacht aus und erneuert die Übersicht.
 
-![Tiefenbilder vom leeren Bett und vom selben Bett mit jemandem darin, daneben das grobe Raster, das gespeichert wird](docs/depth.de.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/depth.de-dark.png">
+  <img alt="Tiefenbilder vom leeren Bett und vom selben Bett mit jemandem darin, daneben das grobe Raster, das gespeichert wird" src="docs/depth.de.png">
+</picture>
 
 Das sieht die Kinect wirklich: Abstände statt Bilder (dunkel = nah, grau = keine Messung). Das Raster rechts ist alles, was von
 einem Bild übrig bleibt.
@@ -61,17 +67,24 @@ Ohne Kamera ausprobieren: `py -m pip install .` und danach `py -m tiefschlaf dem
 
 Vor jedem Befehl steht `py -m tiefschlaf`.
 
-## Sprachen
+## Sprachen und Aussehen
 
 Meldungen, Berichte, Übersicht und Arztblatt gibt es auf Deutsch und Englisch. Tiefschlaf richtet sich nach der Sprache von
 Windows. Mit `setup --language en` stellst du sie von Hand ein.
+
+Berichte und Übersicht gibt es hell, dunkel und zweimal mit hohem Kontrast. Auch das richtet sich nach Windows, samt den
+Kontrastdesigns. Umschalten kannst du oben rechts in der Übersicht, oder für alles mit `setup --theme contrast-dark`
+(`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). Das Arztblatt bleibt hell, weil es für Papier gedacht ist.
 
 Eine Sprache ergänzen: [`locales/de.json`](src/tiefschlaf/locales/de.json) kopieren, die rechte Seite übersetzen und einen Pull
 Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas fehlt.
 
 ## Was gemessen wird
 
-![Nachtbericht mit Verlauf von Bewegung, Atemfrequenz und Schwankung der Atemabstände](docs/report.de.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/report.de-dark.png">
+  <img alt="Nachtbericht mit Verlauf von Bewegung, Atemfrequenz und Schwankung der Atemabstände" src="docs/report.de.png">
+</picture>
 
 - **Atmung:** Die Decke hebt sich bei jedem Atemzug um wenige Millimeter. Das Programm sucht Felder, die gemeinsam im
   Atemtakt schwingen. Das klappt auch zugedeckt.

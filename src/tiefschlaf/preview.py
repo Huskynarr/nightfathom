@@ -10,6 +10,7 @@ import numpy as np
 from tiefschlaf.camera import CameraError, Kinect
 from tiefschlaf.i18n import _, number
 from tiefschlaf.settings import Settings, target_folder
+from tiefschlaf.themes import active
 
 
 def beep(count=1):
@@ -32,13 +33,14 @@ def preview(s: Settings, seconds=0, camera=None) -> Path | None:
     except CameraError as error:
         raise SystemExit(f"{error}\n" + _("If the scheduled night is already waiting in the background, only the command stop "
                                           "frees the camera."))
-    fig, ax = plt.subplots(figsize=(7, 6.6))
+    _theme, color = active()
+    fig, ax = plt.subplots(figsize=(7, 6.6), facecolor=color["background"])
     window = plt.get_backend().lower() != "agg"          # without a window system only save an image
     image = ax.imshow(np.zeros((288, 320)), cmap=colors)
     ax.set(xticks=[], yticks=[])
     fig.text(0.5, 0.03, _("Upper body in the middle, 1 to 2 m away, seen at an angle from above.\n"
                           "Dark = close, orange = no measurement (always so in the corners). Close the window to finish."),
-             ha="center", fontsize=9)
+             ha="center", fontsize=9, color=color["ink"])
     if window:
         plt.show(block=False)
     if seconds:
@@ -56,9 +58,10 @@ def preview(s: Settings, seconds=0, camera=None) -> Path | None:
             image.set_clim(*limits)
             left = start + seconds - time.time()
             if seconds and left > 0:
-                ax.set_title(_("Test image in {seconds} s", seconds=f"{left:.0f}"))
+                ax.set_title(_("Test image in {seconds} s", seconds=f"{left:.0f}"), color=color["ink"])
             else:
-                ax.set_title(_("Distance in the middle: {meters} m", meters=number(np.median(depth[124:164, 140:180]) / 1000, 2)))
+                meters = number(np.median(depth[124:164, 140:180]) / 1000, 2)
+                ax.set_title(_("Distance in the middle: {meters} m", meters=meters), color=color["ink"])
             if window:
                 plt.pause(0.05)
             if seconds and left <= 0:

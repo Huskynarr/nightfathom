@@ -23,8 +23,9 @@ def opened(tmp_path, monkeypatch):
 
 def test_setup(tmp_path, capsys):
     cli.main(["setup", "--folder", str(tmp_path / "Nächte"), "--area", "0", "12", "34", "36"])
-    cli.main(["setup", "--watch", str(tmp_path / "Export"), "--language", "de"])              # changes only these two
-    assert load() == Settings(folder=tmp_path / "Nächte", area=(0, 12, 34, 36), watch_export=tmp_path / "Export", language="de")
+    cli.main(["setup", "--watch", str(tmp_path / "Export"), "--language", "de", "--theme", "dark"])       # changes only these
+    assert load() == Settings(folder=tmp_path / "Nächte", area=(0, 12, 34, 36), watch_export=tmp_path / "Export",
+                              language="de", theme="dark")
     assert "Einstellungen:" in capsys.readouterr().out
     cli.main([])
     assert "Kamera ausrichten" in capsys.readouterr().out

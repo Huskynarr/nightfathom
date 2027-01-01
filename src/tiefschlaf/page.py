@@ -39,12 +39,3 @@ def rectangle(x, y, width, height, kind, title="") -> str:
     inside = f"<title>{title}</title>" if title else ""
     return f'<rect class="{kind}" x="{x:.1f}" y="{y:.1f}" width="{max(width, 0.6):.1f}" height="{height:.1f}">{inside}</rect>'
 
-
-COLORS = """
-:root{--background:#fff;--ink:#191919;--gray:#5f6368;--line:#e3e5e8;--tile:#f5f6f8;
---calm:#a9cdf7;--restless:#e8642a;--dream:#6a4ce2;--breath:#1f6fca}
-"""
-DARK = """
-@media (prefers-color-scheme:dark){:root{--background:#12161c;--ink:#eef1f5;--gray:#a3abb6;--line:#2b323c;--tile:#1a2029;
---calm:#35618f;--restless:#f08a54;--dream:#a594ff;--breath:#7fb6f5}}
-"""

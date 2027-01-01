@@ -9,6 +9,7 @@ from datetime import datetime, time
 from pathlib import Path
 
 from tiefschlaf.i18n import _, languages
+from tiefschlaf.themes import THEMES
 
 WHOLE_IMAGE = (0, 0, 40, 36)
 
@@ -23,6 +24,7 @@ class Settings:
     empty_minutes: int = 20
     watch_export: Path | None = None
     language: str = "auto"
+    theme: str = "auto"
 
 
 def ini_file() -> Path:
@@ -42,10 +44,18 @@ def parse_area(text: str) -> tuple:
     return c0, r0, c1, r1
 
 
-def parse_language(text: str) -> str:
-    if text not in ("auto", *languages()):
-        raise ValueError(_("Available: {languages}", languages=", ".join(("auto", *languages()))))
+def _one_of(text: str, names) -> str:
+    if text not in names:
+        raise ValueError(_("Available: {names}", names=", ".join(names)))
     return text
+
+
+def language_names() -> tuple:
+    return ("auto", *languages())
+
+
+def theme_names() -> tuple:
+    return ("auto", *THEMES)
 
 
 def load(file: Path | None = None) -> Settings:
@@ -54,7 +64,8 @@ def load(file: Path | None = None) -> Settings:
     ini.read(file, encoding="utf-8-sig")
     path = lambda text: Path(text).expanduser()
     fields = {
-        "language": ("general", "language", parse_language),
+        "language": ("general", "language", lambda text: _one_of(text, language_names())),
+        "theme": ("general", "theme", lambda text: _one_of(text, theme_names())),
         "folder": ("folders", "recordings", path),
         "fallback": ("folders", "fallback", path),
         "area": ("bed", "area", parse_area),
@@ -80,8 +91,10 @@ def save(s: Settings, file: Path | None = None) -> Path:
         "# " + _("Tiefschlaf settings. Save the file after editing, the next start uses the new values."),
         "",
         "[general]",
-        "# " + _("Language of messages and reports: {languages}", languages=", ".join(("auto", *languages()))),
+        "# " + _("Language of messages and reports: {names}", names=", ".join(language_names())),
         f"language = {s.language}",
+        "# " + _("Colors of reports and overview: {names}", names=", ".join(theme_names())),
+        f"theme = {s.theme}",
         "",
         "[folders]",
         "# " + _("All nights go here. If the drive is not connected, the fallback folder is used."),

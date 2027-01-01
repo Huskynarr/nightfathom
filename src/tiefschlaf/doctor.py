@@ -7,10 +7,12 @@ from pathlib import Path
 
 from tiefschlaf.analysis import analyzed_nights
 from tiefschlaf.i18n import _, date, evening, language, number
-from tiefschlaf.page import COLORS, NBSP, evening_of, hours, in_bed, moment, nights, rectangle
+from tiefschlaf.page import NBSP, evening_of, hours, in_bed, moment, nights, rectangle
 from tiefschlaf.settings import Settings, target_folder
+from tiefschlaf.themes import css
 
-STYLE = COLORS + """
+# Always light, because it is meant for paper
+STYLE = f":root{{{css('light')}}}" + """
 @page{size:A4;margin:16mm}
 *{box-sizing:border-box}
 body{margin:0 auto;max-width:180mm;padding:8mm 0;background:#fff;color:var(--ink);font:10.5pt/1.4 "Segoe UI",system-ui,sans-serif}

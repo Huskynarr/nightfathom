@@ -68,8 +68,8 @@ def test_pages(recorded, result, language, words):
     assert mixed.count("<figure>") == 2 and words[5] in mixed
     for html in (table, sheet):                                             # one file, nothing is loaded from elsewhere
         body = html.split("<body>")[1]
-        assert "<script" not in html and "src=" not in html and "@import" not in html
-        assert "nan" not in body.lower() and "{" not in body
+        assert "src=" not in html and "@import" not in html and "url(" not in html
+        assert "nan" not in body.lower() and "{" not in body.split("</script>")[-1]
 
 
 def test_wrong_area_finds_nobody(recorded, tmp_path):

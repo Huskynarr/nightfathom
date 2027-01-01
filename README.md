@@ -8,7 +8,10 @@ Tiefschlaf turns an Azure Kinect depth camera into a sleep tracker. It measures 
 likely REM sleep, without touching you and without storing a single image. It notices by itself when someone is in bed and when
 they got up. In the morning the report is ready.
 
-![Overview of three nights: one strip per night, with time in bed, calm time, breaths per minute and breathing pauses](docs/overview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/overview-dark.png">
+  <img alt="Overview of three nights: one strip per night, with time in bed, calm time, breaths per minute and breathing pauses" src="docs/overview.png">
+</picture>
 
 *The charts on this page show simulated nights. The name is German: "Tiefschlaf" is deep sleep, and "Tiefe" means depth.*
 
@@ -20,7 +23,10 @@ they got up. In the morning the report is ready.
 3. **In the morning**, from 5 a.m. on, it stops once the bed has been empty for 20 minutes, analyzes the night and updates the
    overview.
 
-![Depth images of an empty bed and of the same bed with someone in it, and the coarse grid that is stored](docs/depth.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/depth-dark.png">
+  <img alt="Depth images of an empty bed and of the same bed with someone in it, and the coarse grid that is stored" src="docs/depth.png">
+</picture>
 
 This is what the Kinect really sees: distances, not pictures (dark = close, gray = no measurement). The grid on the right is
 everything that is kept of an image.
@@ -62,17 +68,24 @@ To try it without a camera, run `py -m pip install .` and then `py -m tiefschlaf
 
 Put `py -m tiefschlaf` in front of every command.
 
-## Languages
+## Languages and appearance
 
 Messages, reports, overview and doctor's summary come in English and German. Tiefschlaf follows the language of Windows.
 `setup --language de` sets it by hand.
+
+Reports and overview come in light, dark and two high-contrast themes. They follow Windows as well, including its contrast
+themes. You can switch in the top right corner of the overview, or for everything with `setup --theme contrast-dark`
+(`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). The doctor's summary stays light because it is made for paper.
 
 To add a language, copy [`locales/de.json`](src/tiefschlaf/locales/de.json), translate the right-hand side and open a pull
 request. No code is needed, and a test tells you if something is missing.
 
 ## What it measures
 
-![Nightly report with movement, breathing rate and the variation of breath intervals over time](docs/report.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/report-dark.png">
+  <img alt="Nightly report with movement, breathing rate and the variation of breath intervals over time" src="docs/report.png">
+</picture>
 
 - **Breathing:** With every breath the blanket rises by a few millimeters. The program looks for tiles that swing together at a
   breathing rhythm. This works under a blanket too.

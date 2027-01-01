@@ -3,7 +3,7 @@ from datetime import datetime
 import matplotlib
 import pytest
 
-from tiefschlaf import i18n
+from tiefschlaf import i18n, themes
 from tiefschlaf.settings import Settings
 from tiefschlaf.simulation import SimKinect
 
@@ -16,9 +16,12 @@ def at(text, day=15):
 
 
 @pytest.fixture(autouse=True)
-def english(monkeypatch):
+def english_and_light(monkeypatch):
+    """Whatever the computer that runs the tests is set to."""
     monkeypatch.setattr(i18n, "system_language", lambda: "en")
+    monkeypatch.setattr(themes, "system_theme", lambda: "light")
     i18n.use("en")
+    themes.use("auto")
 
 
 @pytest.fixture(autouse=True)

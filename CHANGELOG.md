@@ -13,4 +13,5 @@ First version.
 - Overview of all nights, nightly report and a printable summary for a doctor's appointment
 - Import of sleep stages from Samsung Health and comparison with the Kinect
 - English and German
+- Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed

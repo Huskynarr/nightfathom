@@ -10,12 +10,12 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from tiefschlaf import __version__, doctor, i18n, night, overview, schedule
+from tiefschlaf import __version__, doctor, i18n, night, overview, schedule, themes
 from tiefschlaf.analysis import analyze
 from tiefschlaf.i18n import _, number
 from tiefschlaf.page import hours
-from tiefschlaf.settings import (Settings, all_nights, clock, ini_file, load, parse_area, parse_language, save,
-                                 target_folder)
+from tiefschlaf.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
+                                 target_folder, theme_names)
 from tiefschlaf.storage import keep_awake
 from tiefschlaf.watch import read_export
 
@@ -116,6 +116,7 @@ def _main(arguments):
     i18n.use("auto")
     s = load()
     i18n.use(s.language)
+    themes.use(s.theme)
     p = argparse.ArgumentParser(prog="tiefschlaf", description=_("Track sleep with a depth camera, without storing images."))
     p.add_argument("--version", action="version", version=f"Tiefschlaf {__version__}")
     commands = p.add_subparsers(dest="command", metavar=_("COMMAND"))
@@ -124,7 +125,8 @@ def _main(arguments):
     c.add_argument("--area", type=int, nargs=4, metavar=("COLUMN1", "ROW1", "COLUMN2", "ROW2"),
                    help=_("only evaluate this part, see the map in the nightly report (whole image: 0 0 40 36)"))
     c.add_argument("--watch", type=Path, help=_("folder with the data exports of Samsung Health"))
-    c.add_argument("--language", type=parse_language, help=", ".join(("auto", *i18n.languages())))
+    c.add_argument("--language", choices=language_names(), help=_("language of messages and reports"))
+    c.add_argument("--theme", choices=theme_names(), help=_("colors of reports and overview"))
     c = commands.add_parser("preview", help=_("align the camera, take a test image"))
     c.add_argument("seconds", type=int, nargs="?", default=0, help=_("take the image after this many seconds (time to lie down)"))
     c = commands.add_parser("schedule", help=_("start automatically every evening (Windows)"))
@@ -152,7 +154,7 @@ def _main(arguments):
         p.print_help()
     elif a.command == "setup":
         new = {"folder": a.folder, "area": parse_area(" ".join(map(str, a.area))) if a.area else None,
-               "watch_export": a.watch, "language": a.language}
+               "watch_export": a.watch, "language": a.language, "theme": a.theme}
         s = replace(s, **{name: value for name, value in new.items() if value is not None})
         i18n.use(s.language)
         print(_("Settings: {file}", file=save(s)))

@@ -8,22 +8,27 @@ from statistics import mean
 
 from tiefschlaf.analysis import analyzed_nights
 from tiefschlaf.i18n import _, evening, language, number, percent
-from tiefschlaf.page import COLORS, DARK, evening_of, hours, in_bed, moment, nights, rectangle
+from tiefschlaf.page import evening_of, hours, in_bed, moment, nights, rectangle
 from tiefschlaf.settings import Settings, target_folder
 from tiefschlaf.storage import runs
+from tiefschlaf.themes import adaptive_css, chosen
 
-STYLE = COLORS + DARK + """
+STYLE = adaptive_css() + """
 *{box-sizing:border-box}
 body{margin:0;background:var(--background);color:var(--ink);font:16px/1.45 system-ui,"Segoe UI",sans-serif}
 main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px}
 h1{font-size:30px;margin:0}
+.look{color:var(--gray);font-size:14px}
+select{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--gray);border-radius:6px;padding:4px 8px;margin-left:6px}
+:focus-visible{outline:3px solid var(--breath);outline-offset:2px}
 .sub{color:var(--gray);margin:4px 0 32px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:40px}
-.tile{background:var(--tile);border-radius:10px;padding:16px 18px}
+.tile{background:var(--tile);border:1px solid var(--frame);border-radius:10px;padding:16px 18px}
 .tile b{display:block;font-size:28px;line-height:1.2;margin:2px 0}
 .tile span{color:var(--gray);font-size:14px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--gray);font-size:14px;margin-bottom:8px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;forced-color-adjust:none}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:980px}
 th{font-weight:500;color:var(--gray);font-size:14px;text-align:right;padding:6px 10px;white-space:nowrap;vertical-align:bottom}
@@ -39,6 +44,17 @@ a{color:inherit;text-decoration-color:var(--gray);text-underline-offset:3px}
 .rate svg{height:14px}.band{fill:var(--calm)}.dot{fill:var(--breath)}
 footer{color:var(--gray);font-size:14px;margin-top:32px;max-width:72ch}
 """
+
+
+# Remembers the choice in this browser. Without a choice the page follows the settings, or the system
+SWITCH = """<script>
+{const root = document.documentElement, look = document.getElementById("look"), key = "tiefschlaf-theme";
+const show = name => { if (name) root.dataset.theme = name; else delete root.dataset.theme; look.value = name; };
+let name = root.dataset.theme || "";
+try { name = localStorage.getItem(key) ?? name; } catch {}
+show(name);
+look.onchange = () => { show(look.value); try { localStorage.setItem(key, look.value); } catch {} };}
+</script>"""
 
 
 def _noon(r):
@@ -115,10 +131,15 @@ def page(entries: list[tuple[str, dict]]) -> str:
     legend = "".join(f'<span><i style="background:var(--{color}){extra}"></i>{name}</span>' for color, extra, name in (
         ("calm", "", _("calm")), ("restless", "", _("restless")), ("dream", "", _("likely REM sleep")),
         ("ink", ";width:3px", _("breathing pause (10 s or more)"))))
+    looks = (("", _("automatic")), ("light", _("light theme")), ("dark", _("dark theme")),
+             ("contrast-light", _("high contrast, light")), ("contrast-dark", _("high contrast, dark")))
+    options = "".join(f'<option value="{name}">{text}</option>' for name, text in looks)
+    theme = "" if chosen() == "auto" else f' data-theme="{chosen()}"'
     return f"""<!DOCTYPE html>
-<html lang="{language()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{language()}"{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tiefschlaf</title><style>{STYLE}</style></head><body><main>
-<h1>Tiefschlaf</h1><p class="sub">{_("{nights}, most recent: {evening}", nights=nights(len(results)), evening=evening(evening_of(latest)))}</p>
+<header><h1>Tiefschlaf</h1><label class="look">{_("Appearance")}<select id="look">{options}</select></label></header>{SWITCH}
+<p class="sub">{_("{nights}, most recent: {evening}", nights=nights(len(results)), evening=evening(evening_of(latest)))}</p>
 <div class="tiles">{"".join(f'<div class="tile"><span>{name}</span><b>{value}</b><span>{note}</span></div>' for name, value, note in tiles)}</div>
 <div class="legend">{legend}</div>
 <div class="scroll"><table><thead><tr><th>{_("Evening")}</th><th class="strip"><div class="axis">{marks}</div></th><th>{_("In bed")}</th>
