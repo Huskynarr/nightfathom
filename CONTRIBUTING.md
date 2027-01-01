@@ -5,9 +5,9 @@ Thanks for your interest! Issues and pull requests are welcome in English or Ger
 
 ## Please never post sleep data
 
-Recordings, reports, `result.json`, `timeline.csv` and watch exports are health data. Keep them out of issues, pull requests and
-commits. To show a problem, describe it, or use a simulated night from `py -m tiefschlaf demo`. An automatic check rejects such
-files in the repository.
+Recordings, reports, presentations, `result.json`, `timeline.csv`, `nights.csv` and watch exports are health data. Keep them out
+of issues, pull requests and commits. To show a problem, describe it, or use a simulated night from `py -m tiefschlaf demo`. An
+automatic check rejects such files in the repository.
 
 ## Good places to start
 
@@ -60,10 +60,37 @@ To support another camera, write a class with the same five methods that returns
 - Only NumPy and Matplotlib as dependencies, and no internet access at run time. That is a promise to the users.
 - Code, comments and commit messages are in English.
 
+## Commits and versions
+
+Version numbers follow [Semantic Versioning](https://semver.org), and the commit messages decide about the next one. They follow
+[Conventional Commits](https://www.conventionalcommits.org):
+
+| The message starts with | Next version | Example |
+| --- | --- | --- |
+| `fix:` or `perf:` | 1.4.2 → 1.4.3 | `fix(watch): read exports without a time zone` |
+| `feat:` | 1.4.2 → 1.5.0 | `feat(export): table of all nights` |
+| `feat!:`, or `BREAKING CHANGE:` further down | 1.4.2 → 2.0.0 | `feat!: new names for the settings` |
+| `docs:`, `style:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:` | no new version | `docs: explain the camera angle` |
+
+A change is breaking if existing commands, options, settings or recordings stop working, or if values disappear from `result.json`,
+`timeline.csv` or `nights.csv`. Before version 1.0.0 it only raises the middle number.
+
 ## Pull requests
 
+- The title starts with a type like a commit message, for example `feat:` or `fix(watch):`. It becomes the message of the squashed
+  commit, and GitHub checks it.
 - One topic per pull request. For larger changes please open an issue first.
 - The tests have to pass on Windows and Linux. GitHub runs them for you.
 - If the behavior changes, update `README.md` and `README.de.md`, and add a line to `CHANGELOG.md` under "Unreleased".
 
 By contributing you agree that your work is published under the [MIT license](LICENSE).
+
+## Publish a version
+
+For maintainers:
+
+1. Check that `CHANGELOG.md` describes everything new under "Unreleased".
+2. Run `py scripts/release.py`. It finds the next version from the commits since the last one, moves the entries of the changelog
+   there, and makes the commit and the tag. To choose yourself, add `major`, `minor`, `patch` or a number.
+3. Push both with the command that the script prints. GitHub runs the tests once more and then publishes the version with its part
+   of the changelog and the package to install.

@@ -1,0 +1,20 @@
+name: Title
+
+# The title of a pull request becomes the commit message, and that decides about the next version
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The title starts with a type, for example "feat:" or "fix(watch):"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          echo "$TITLE"
+          echo "$TITLE" | grep -qE '^(feat|fix|perf|docs|style|refactor|test|build|ci|chore)(\([^)]+\))?!?: .+'

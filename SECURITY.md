@@ -4,7 +4,7 @@ Tiefschlaf records health data in a bedroom, so security and privacy problems ar
 
 ## Supported versions
 
-Fixes go into the latest version on the `main` branch. Older versions are not maintained.
+Fixes are published as a new version. Older versions are not maintained.
 
 ## Report a problem
 

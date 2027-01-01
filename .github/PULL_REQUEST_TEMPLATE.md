@@ -4,6 +4,7 @@
 
 ## Checklist
 
+- [ ] The title starts with a type, for example `feat:` or `fix(watch):` ([why](https://github.com/Huskynarr/tiefschlaf/blob/main/CONTRIBUTING.md#commits-and-versions))
 - [ ] `py -m pytest` passes
 - [ ] No recordings, reports, watch exports or other health data included
 - [ ] New visible texts go through `_()` and are in every file in `src/tiefschlaf/locales/`
