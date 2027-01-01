@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ctypes
 import json
+import shutil
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -44,10 +46,23 @@ def unpack(file: Path) -> tuple[np.ndarray, np.ndarray]:
         return _entry(data, "time"), np.cumsum(d, axis=1).astype(np.uint16).T
 
 
+_inhibitor = None
+
+
 def keep_awake(on: bool):
-    """Keeps Windows from going to sleep while a night is recorded."""
+    """Keeps the computer from going to sleep while a night is recorded."""
+    global _inhibitor
     if sys.platform == "win32":
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001 if on else 0x80000000)
+    elif on and not _inhibitor and shutil.which("systemd-inhibit"):
+        # The lock lasts as long as "cat" waits for input. If this program dies, the input ends and so does the lock
+        _inhibitor = subprocess.Popen(
+            ["systemd-inhibit", "--what=sleep:idle", "--who=Nightfathom", "--why=" + _("The night is being recorded"), "cat"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif not on and _inhibitor:
+        _inhibitor.stdin.close()
+        _inhibitor.wait(10)
+        _inhibitor = None
 
 
 class Writer:

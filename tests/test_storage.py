@@ -1,4 +1,8 @@
 import json
+import os
+import subprocess
+import sys
+import time
 
 import numpy as np
 import pytest
@@ -89,3 +93,34 @@ def test_lost_drive_rescues_the_rest(tmp_path, monkeypatch):
 def test_empty_folder(tmp_path):
     with pytest.raises(SystemExit, match="no recordings"):
         load_night(tmp_path)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has its own way")
+def test_keep_awake_in_linux(tmp_path, monkeypatch):
+    """A stand-in for systemd-inhibit: runs the command that is behind the options, like the real one."""
+    program = tmp_path / "systemd-inhibit"
+    program.write_text('#!/bin/sh\necho "$1" > "$0.log"\nwhile [ "${1#--}" != "$1" ]; do shift; done\n"$@"\necho done >> "$0.log"\n')
+    program.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    storage.keep_awake(True)
+    first = storage._inhibitor
+    storage.keep_awake(True)                                                # only once
+    assert storage._inhibitor is first and first.poll() is None
+    storage.keep_awake(False)
+    assert first.poll() == 0 and storage._inhibitor is None
+    assert (tmp_path / "systemd-inhibit.log").read_text() == "--what=sleep:idle\ndone\n"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has its own way")
+def test_lock_ends_with_the_program(tmp_path):
+    """Even if the program is killed, the computer may sleep again."""
+    program = tmp_path / "systemd-inhibit"
+    program.write_text('#!/bin/sh\nshift 3\n"$@"\necho done > "$0.log"\n')
+    program.chmod(0o755)
+    code = "import os, time; from nightfathom.storage import keep_awake; keep_awake(True); time.sleep(0.5); os.kill(os.getpid(), 9)"
+    subprocess.run([sys.executable, "-c", code], env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"})
+    for _wait in range(50):
+        if (tmp_path / "systemd-inhibit.log").exists():
+            break
+        time.sleep(0.1)
+    assert (tmp_path / "systemd-inhibit.log").read_text() == "done\n"

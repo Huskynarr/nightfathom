@@ -264,6 +264,7 @@
   "{old} is no longer available, the rest is in {new}. Copy the part files into one folder later.": "{old} ist nicht mehr erreichbar, der Rest liegt in {new}. Kopiere die part-Dateien später zusammen in einen Ordner.",
   "There are no recordings in {folder} (part_0000.npz ...).": "In {folder} liegen keine Aufnahmedaten (part_0000.npz ...).",
   "{file} is damaged and will be skipped.": "{file} ist beschädigt und wird übersprungen.",
+  "The night is being recorded": "Die Nacht wird aufgenommen",
   "Saving postponed ({error})": "Speichern verschoben ({error})"
  }
 }
