@@ -8,7 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - `status` shows what the running night is doing, when the next one starts, and the last result
 - Linux: `schedule` starts every evening with a systemd timer, without root rights, and the computer stays awake during the night.
-  Q ends a recording in the terminal, too. Reports follow dark mode and high contrast of GNOME and KDE
+  Q ends a recording in the terminal, too. Reports follow dark mode and high contrast of GNOME and KDE.
+  The Kinect is used through Microsoft's library `libk4a`, and `udev` prints the rule that gives access to it
 
 ### Changed
 - Only one night can run at a time, so that two programs do not fight for the camera

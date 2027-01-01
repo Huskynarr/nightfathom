@@ -40,6 +40,26 @@ def shrink(depth: np.ndarray) -> np.ndarray:
     return np.round(mean / UNIT_MM).astype(np.uint16)
 
 
+def _device():
+    """A Kinect that is not started yet."""
+    if sys.platform != "win32":
+        from nightfathom import kinect_linux
+        try:
+            return kinect_linux.Device()
+        except OSError:
+            file = kinect_linux.PACKAGE.rsplit("/", 1)[1]
+            raise PackageMissing(_("Microsoft's Kinect library is missing. Install it with:")
+                                 + f"\nwget {kinect_linux.PACKAGE}\nsudo apt install ./{file}")
+    pyk4a = _pyk4a()
+    return pyk4a.PyK4A(pyk4a.Config(
+        color_resolution=pyk4a.ColorResolution.OFF,      # color camera stays off
+        depth_mode=pyk4a.DepthMode.NFOV_2X2BINNED,       # 320 x 288 pixels, 0.5 to 5.5 m
+        camera_fps=pyk4a.FPS[f"FPS_{FPS}"],
+        synchronized_images_only=False,                  # required when color is off
+        disable_streaming_indicator=True,                # white LED off
+    ))
+
+
 def _pyk4a():
     if sys.version_info < (3, 10) and int(np.__version__.split(".")[0]) >= 2:
         raise PackageMissing(_("With Python 3.9 the Kinect package needs NumPy 1, installed is {version}. Fix it with:",
@@ -64,19 +84,12 @@ class Kinect:
         self._device = None
 
     def open(self):
-        pyk4a = _pyk4a()
-        device = pyk4a.PyK4A(pyk4a.Config(
-            color_resolution=pyk4a.ColorResolution.OFF,  # color camera stays off
-            depth_mode=pyk4a.DepthMode.NFOV_2X2BINNED,   # 320 x 288 pixels, 0.5 to 5.5 m
-            camera_fps=pyk4a.FPS[f"FPS_{FPS}"],
-            synchronized_images_only=False,              # required when color is off
-            disable_streaming_indicator=True,            # white LED off
-        ))
+        device = _device()
         try:
             device.start()
         except Exception as error:
             raise CameraError(_("The Kinect does not start ({error}). Check its power supply and the USB 3 port, and close "
-                                "other Kinect programs.", error=type(error).__name__)) from error
+                                "other Kinect programs.", error=str(error) or type(error).__name__)) from error
         self._device = device
 
     def depth_image(self):

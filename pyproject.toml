@@ -25,7 +25,7 @@ dependencies = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-camera = ["pyk4a-bundle>=1.5.0.1"]
+camera = ["pyk4a-bundle>=1.5.0.1; sys_platform == 'win32'"]    # Linux uses Microsoft's libk4a itself
 export = ["python-pptx>=1.0"]                # PowerPoint files
 test = ["pytest", "python-pptx>=1.0"]
 
