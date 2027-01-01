@@ -146,6 +146,7 @@
   "of these found": "davon gefunden",
   "breathing signal in %": "Atemsignal in %",
   "folder": "Ordner",
+  "To stop, press Q in this window or run the command stop in another one": "Zum Beenden in diesem Fenster Q drücken oder in einem anderen den Befehl stop ausführen",
   "Recording finished: {folder}": "Aufnahme beendet: {folder}",
   "Nobody was in bed, nothing was recorded": "Niemand hat im Bett gelegen, es gibt keine Aufnahme",
   "Stopped by hand": "Von Hand beendet",

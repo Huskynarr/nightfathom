@@ -1,3 +1,6 @@
+import os
+import sys
+import time as time_module
 from datetime import datetime, time
 
 import pytest
@@ -78,3 +81,40 @@ def test_drive_missing(tmp_path):
     messages = []
     folder = record_night(s, SimKinect(at("20:00"), in_bed=((0, 30),)), messages.append, at_once=True, minutes=0.5)
     assert folder.parent == tmp_path / "fallback" and any("not available" in text for text in messages)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows reads keys in another way")
+def test_key_q_in_a_linux_terminal(tmp_path):
+    """In a real terminal of its own. The Q comes without Enter, other keys do nothing."""
+    import pty
+
+    code = f"""
+import sys, time
+from pathlib import Path
+from nightfathom import night, status
+from nightfathom.settings import Settings
+from nightfathom.simulation import SimKinect
+night.STOP_FILE, status.FILE = Path({str(tmp_path / 'stop')!r}), Path({str(tmp_path / 'status')!r})
+class Slow(SimKinect):
+    def read(self):
+        time.sleep(0.02)
+        return super().read()
+night.record_night(Settings(folder=Path({str(tmp_path)!r})), Slow({at("20:00")}, in_bed=((0, 60),)), at_once=True)
+"""
+    child, terminal = pty.fork()
+    if not child:
+        os.execve(sys.executable, [sys.executable, "-c", code], {**os.environ, "LC_ALL": "C.UTF-8"})
+    text, keys = "", ["x", "Q"]
+    try:
+        while chunk := os.read(terminal, 1000).decode(errors="replace"):
+            text += chunk
+            if "Kinect connected" in text and keys:
+                os.write(terminal, keys.pop(0).encode())
+                time_module.sleep(0.5)
+                assert keys == [] or "Stopped" not in text
+                if keys:
+                    os.write(terminal, keys.pop(0).encode())
+    except OSError:                                                         # the terminal closes with the program
+        pass
+    _pid, result = os.waitpid(child, 0)
+    assert result == 0 and "press Q" in text and "Stopped by hand" in text and "Recording finished" in text

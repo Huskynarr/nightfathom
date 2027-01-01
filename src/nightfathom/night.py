@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import sys
 import time
 from collections import deque
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -84,18 +87,55 @@ class Watcher:
 
 
 def should_stop() -> bool:
-    """Was "nightfathom stop" called in another window, or Q pressed in this one (Windows only)?"""
+    """Was "nightfathom stop" called in another window, or Q pressed in this one?"""
     if STOP_FILE.exists():
         STOP_FILE.unlink()
         return True
-    try:
+    return "q" in _typed().lower()
+
+
+def _typed() -> str:
+    """Keys pressed in this window since the last look."""
+    keys = ""
+    if sys.platform == "win32":
         import msvcrt
-    except ImportError:
-        return False
-    pressed = False
-    while msvcrt.kbhit():
-        pressed |= msvcrt.getwch().lower() == "q"
-    return pressed
+        while msvcrt.kbhit():
+            keys += msvcrt.getwch()
+        return keys
+    import select
+    terminal = _terminal()
+    while terminal is not None and select.select([terminal], [], [], 0)[0]:
+        new = os.read(terminal, 100)
+        if not new:
+            break
+        keys += new.decode(errors="ignore")
+    return keys
+
+
+def _terminal() -> int | None:
+    """The terminal this program reads from, if it has one and is in its foreground. Always None in Windows."""
+    try:
+        terminal = sys.stdin.fileno()
+        return terminal if os.isatty(terminal) and os.tcgetpgrp(terminal) == os.getpgrp() else None
+    except (AttributeError, OSError, ValueError):        # started without a window, or the input is a file
+        return None
+
+
+@contextmanager
+def _keys_without_enter():
+    """Linux terminals hand over what is typed only after Enter, unless they are told otherwise."""
+    terminal = _terminal()
+    if terminal is None:
+        yield
+        return
+    import termios
+    import tty
+    before = termios.tcgetattr(terminal)
+    tty.setcbreak(terminal)
+    try:
+        yield
+    finally:
+        termios.tcsetattr(terminal, termios.TCSADRAIN, before)
 
 
 def record_night(s: Settings, camera=None, say=print, at_once=False, minutes=None):
@@ -103,13 +143,19 @@ def record_night(s: Settings, camera=None, say=print, at_once=False, minutes=Non
 
     at_once: do not wait for breathing, record right away (until Q, stop, minutes or latest_end).
     """
-    camera = camera or Kinect()
+    with _keys_without_enter():
+        return _record(s, camera or Kinect(), say, at_once, minutes)
+
+
+def _record(s, camera, say, at_once, minutes):
     start = camera.now()
     watcher = Watcher(s, start)
     end = min(watcher.latest_end, start + minutes * 60) if minutes else watcher.latest_end
     writer, is_open, last_error, next_note = None, False, None, 0.0
     if STOP_FILE.exists():                               # left over from yesterday
         STOP_FILE.unlink()
+    if sys.stdin and sys.stdin.isatty():
+        say(_("To stop, press Q in this window or run the command stop in another one"))
     try:
         while camera.now() < end:
             if should_stop():
