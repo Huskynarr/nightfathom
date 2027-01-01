@@ -6,6 +6,10 @@ In the high-contrast themes every mark stands out from the background and from i
 
 from __future__ import annotations
 
+import os
+import re
+import shutil
+import subprocess
 import sys
 
 THEMES = {
@@ -39,10 +43,26 @@ def chosen() -> str:
     return _chosen["name"]
 
 
+def _desktop_setting(key: str) -> int:
+    """What GNOME or KDE are set to: "color-scheme" 1 means dark, "contrast" 1 means high. 0 if unknown."""
+    bus = os.environ.get("DBUS_SESSION_BUS_ADDRESS") or os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/nowhere"), "bus"))
+    if not bus or not shutil.which("gdbus"):
+        return 0
+    try:
+        answer = subprocess.run(
+            ["gdbus", "call", "--session", "--timeout", "2", "--dest", "org.freedesktop.portal.Desktop",
+             "--object-path", "/org/freedesktop/portal/desktop", "--method", "org.freedesktop.portal.Settings.Read",
+             "org.freedesktop.appearance", key], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 0
+    found = re.search(r"uint32 (\d+)", answer)            # (<<uint32 1>>,)
+    return int(found[1]) if found else 0
+
+
 def system_theme() -> str:
-    """The theme that matches the appearance of Windows at this moment."""
+    """The theme that matches the appearance of Windows, GNOME or KDE at this moment."""
     if sys.platform != "win32":
-        return "light"
+        return ("contrast-" if _desktop_setting("contrast") == 1 else "") + ("dark" if _desktop_setting("color-scheme") == 1 else "light")
     import ctypes
     import winreg
 
