@@ -22,7 +22,7 @@ function Exists([string[]]$Files) {
 Expect 'Nightfathom ' { nightfathom --version }
 Expect 'start automatically every evening' { nightfathom --help }
 Expect 'nightfathom.ini' { nightfathom setup --folder "$folder\My nights" --area 0 2 40 34 --language en }
-Expect 'no night is running' { py -m nightfathom status }
+Expect 'no night is running' { python -m nightfathom status }
 
 Expect 'Recording finished' { nightfathom night }
 $night = (Get-ChildItem "$folder\My nights" -Directory | Select-Object -First 1).FullName
