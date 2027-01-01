@@ -1,4 +1,4 @@
-"""Commands: tiefschlaf setup | preview | schedule | night | stop | record | analyze | overview | watch | doctor | demo"""
+"""Commands: tiefschlaf setup | preview | schedule | night | stop | record | analyze | overview | export | watch | doctor | demo"""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from tiefschlaf import __version__, doctor, i18n, night, overview, schedule, themes
-from tiefschlaf.analysis import analyze
+from tiefschlaf import __version__, doctor, export, i18n, night, overview, schedule, themes
+from tiefschlaf.analysis import analyze, load_result
 from tiefschlaf.i18n import _, number
 from tiefschlaf.page import hours
 from tiefschlaf.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
@@ -58,6 +58,16 @@ def _analyze(folder, s, say):
     return r
 
 
+def _slides(folder, r, say):
+    """The presentation belongs to every analysis, so that the overview can offer it and it is never out of date."""
+    if r["in_bed_min"] < 60:                             # a test
+        return
+    try:
+        export.write_presentation(folder, r, ("pptx", "pdf") if export.powerpoint_possible() else ("pdf",), say=say)
+    except Exception as error:                           # nice to have, never worth losing the overview
+        say(_("I could not write the presentation ({error})", error=f"{type(error).__name__}: {error}"))
+
+
 def _open(file):
     if file:
         webbrowser.open(Path(file).resolve().as_uri())
@@ -76,7 +86,7 @@ def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, 
     try:
         folder = night.record_night(s, camera, say, at_once, minutes)
         if folder:
-            _analyze(folder, s, say)
+            _slides(folder, _analyze(folder, s, say), say)
             page = overview.write(s, say)
             if page:
                 say(_("Overview: {file}", file=page))
@@ -110,6 +120,10 @@ def main(arguments=None):
         _main(arguments)
     except KeyboardInterrupt:
         raise SystemExit(_("Cancelled"))
+    except PermissionError as error:                     # Excel and PowerPoint lock files that are open
+        if not error.filename:
+            raise
+        raise SystemExit(_("I cannot write {file}. Is it still open in another program?", file=error.filename))
 
 
 def _main(arguments):
@@ -141,6 +155,12 @@ def _main(arguments):
     c.add_argument("folder", type=Path, nargs="*")
     c.add_argument("--all", action="store_true", help=_("all nights"))
     commands.add_parser("overview", help=_("update and open the page with all nights"))
+    c = commands.add_parser("export", help=_("night as a presentation (PowerPoint, PDF, images), all nights as a table (CSV)"))
+    c.add_argument("folder", type=Path, nargs="*")
+    c.add_argument("--all", action="store_true", help=_("all nights"))
+    c.add_argument("--format", nargs="+", choices=(*export.PRESENTATIONS, "csv"), default=None, help=_("default: pptx pdf csv"))
+    c.add_argument("--to", type=Path, help=_("write into this folder (default: next to the recordings)"))
+    c.add_argument("--theme", choices=tuple(themes.THEMES), help=_("colors of the slides (default: dark)"))
     c = commands.add_parser("watch", help=_("import sleep stages from a Samsung Health export"))
     c.add_argument("path", type=Path, nargs="?", help=_("folder or zip file (default: the folder from the settings)"))
     c = commands.add_parser("doctor", help=_("printable summary of recent nights for your doctor"))
@@ -192,10 +212,35 @@ def _main(arguments):
         if not chosen:
             raise SystemExit(_("There is no matching night yet."))
         for folder in chosen:
-            _analyze(folder, s, print)
+            _slides(folder, _analyze(folder, s, print), print)
         _open(overview.write(s))
+    elif a.command == "export":
+        chosen = all_nights(s) if a.all else a.folder or all_nights(s)[-1:]
+        if not chosen:
+            raise SystemExit(_("There is no matching night yet."))
+        formats = a.format or ["pptx", "pdf", "csv"]
+        if "pptx" in formats and not export.powerpoint_possible():
+            hint = _("For PowerPoint one more package is needed. Install it with:") + f'\n"{sys.executable}" -m pip install python-pptx'
+            if a.format:
+                raise SystemExit(hint)
+            print(hint)
+            formats.remove("pptx")
+        slides, files = [kind for kind in formats if kind != "csv"], []
+        for folder in chosen if slides else ():
+            r = load_result(folder)
+            if not r or "series" not in r:               # analyzed by an older version, or not at all
+                r = _analyze(folder, s, print)
+            files += export.write_presentation(folder, r, slides, a.theme, a.to)
+        if "csv" in formats:
+            files += filter(None, [export.write_table(s, a.to)])
+        print("\n".join(map(str, files)))
+        if not a.to:
+            overview.write(s)                            # it links to the new files
+        _open(next((file for file in files if file.suffix == ".pdf"), None))
     elif a.command in ("overview", "doctor"):
         file = overview.write(s) if a.command == "overview" else doctor.write(s, a.nights)
+        if file and a.command == "doctor":
+            overview.write(s)                            # it links to the new file
         if not file:
             raise SystemExit(_("There is no analyzed night yet."))
         print(file)

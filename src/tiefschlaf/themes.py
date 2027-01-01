@@ -14,9 +14,9 @@ THEMES = {
         "frame": "#f5f6f8", "calm": "#a9cdf7", "restless": "#e8642a", "dream": "#6a4ce2", "breath": "#1f6fca",
         "dots": "#b6d5f8", "empty": "#e7e7e7", "far": "#ffffff", "near": "#d6d6d6", "heat": ("#cce3fd", "#257de0", "#0e3d7e")},
     "dark": {
-        "background": "#12161c", "ink": "#eef1f5", "gray": "#a3abb6", "line": "#2b323c", "axis": "#4a5462", "tile": "#1a2029",
-        "frame": "#1a2029", "calm": "#35618f", "restless": "#f08a54", "dream": "#a594ff", "breath": "#7fb6f5",
-        "dots": "#426d9c", "empty": "#262d37", "far": "#1d232c", "near": "#3a4350", "heat": ("#274a72", "#4d92dc", "#d5e8ff")},
+        "background": "#0e1a2b", "ink": "#f1f6fc", "gray": "#b3c4d9", "line": "#24374f", "axis": "#4a6180", "tile": "#18293f",
+        "frame": "#18293f", "calm": "#34679c", "restless": "#f08a54", "dream": "#a594ff", "breath": "#7ab6f7",
+        "dots": "#426d9c", "empty": "#22344b", "far": "#142338", "near": "#35506f", "heat": ("#274a72", "#4d92dc", "#d5e8ff")},
     "contrast-light": {
         "background": "#ffffff", "ink": "#000000", "gray": "#000000", "line": "#767676", "axis": "#000000", "tile": "#ffffff",
         "frame": "#000000", "calm": "#3b82e6", "restless": "#4d0a00", "dream": "#7a00b8", "breath": "#003e9e",

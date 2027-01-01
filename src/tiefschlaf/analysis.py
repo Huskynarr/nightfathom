@@ -95,8 +95,8 @@ def likely_dreams(variation, status):
     return phases
 
 
-def twitches_in_series(area):
-    """Short small movements of which at least 4 follow each other at intervals of 5 to 90 s."""
+def twitches_in_series(area) -> list[int]:
+    """Seconds of short small movements of which at least 4 follow each other at intervals of 5 to 90 s."""
     active = np.convolve(area >= CALM_DM2, np.ones(3), "same") > 0
     times = [a for a, b in runs(active) if b - a <= 12 and area[a:b].max() < LARGE_DM2]
     all_series, series = [], []
@@ -105,7 +105,7 @@ def twitches_in_series(area):
             all_series.append(series)
             series = []
         series.append(t)
-    return sum(len(s) for s in [*all_series, series] if len(s) >= 4)
+    return [int(t) for s in [*all_series, series] if len(s) >= 4 for t in s]
 
 
 def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
@@ -136,6 +136,8 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
     began = datetime.fromtimestamp(t0).astimezone()      # counted from here on: no jump when daylight saving time changes
     text = lambda seconds: (began + timedelta(seconds=seconds)).isoformat(timespec="seconds")
     rounded = lambda value: None if not np.isfinite(value) else round(float(value), 1)
+    twitches = twitches_in_series(area)
+    hits = tiles[breathes].mean(axis=0) if breathes.any() else np.zeros(D.shape[1])
     percentile = lambda q: rounded(np.nanpercentile(rate, q)) if breathes.any() else None
     fives = range(0, n, 10)                              # course for overview and doctor's sheet: one value per 5 minutes
 
@@ -145,7 +147,7 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
         "in_bed_min": round(hours * 60), "calm_min": round((status == CALM).sum() * SEGMENT / 60),
         "calm_percent": round(100 * (status == CALM).sum() / max(in_bed.sum(), 1)),
         "movements": int(movements), "movements_per_hour": rounded(movements / hours) if hours else None,
-        "twitches_in_series": twitches_in_series(area),
+        "twitches_in_series": len(twitches), "twitches": [text(t) for t in twitches],
         "breathing": {"median": percentile(50), "p10": percentile(10), "p90": percentile(90)},
         "pauses": [{"time": text(start), "seconds": round(duration, 1)} for start, duration in pauses],
         "dreams": [{"start": text(a * SEGMENT), "end": text(b * SEGMENT)} for a, b in dreams],
@@ -154,8 +156,13 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
         "breathing_5min": [rounded(np.nanmedian(rate[i:i + 10])) if breathes[i:i + 10].sum() >= 3 else None for i in fives],
         "movement_5min": [int(moving_s[i:i + 10].sum()) for i in fives],
         "watch": compare(watch_stages, dreams, in_bed, t0, SEGMENT) if watch_stages else None,
+        "series": {"breathing": [rounded(value) for value in rate], "variation": [rounded(value) for value in variation],
+                   "moving_s": [int(value) for value in moving_s]},                    # one value per segment
+        "map": {"distance_mm": distance.reshape(shape).round().astype(int).tolist(),
+                "breathing_percent": (100 * hits).reshape(shape).round().astype(int).tolist()},
     }
-    (folder / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    (folder / "result.json").write_text("{\n" + ",\n".join(
+        f"{json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}" for key, value in result.items()) + "\n}\n", encoding="utf-8")
 
     cell = lambda value, digits=1: number(value, digits) if np.isfinite(value) else ""
     words = {CALM: _("calm"), RESTLESS: _("restless"), EMPTY: _("empty or no data")}
@@ -167,7 +174,6 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
             writer.writerow([f"{began + timedelta(seconds=i * SEGMENT):%Y-%m-%d %H:%M:%S}", words[status[i]],
                              cell(rate[i]), cell(variation[i], 0), moving_s[i]])
 
-    hits = tiles[breathes].mean(axis=0) if breathes.any() else np.zeros(D.shape[1])
     draw(folder / "report.png", result, t0, status, moving_s, rate, variation, smooth(variation),
          distance.reshape(shape), hits.reshape(shape), s.area, watch_stages)
     return result

@@ -24,9 +24,11 @@ body:
         - preview
         - schedule
         - night
+        - stop
         - record
         - analyze
         - overview
+        - export
         - doctor
         - watch
         - demo
@@ -38,7 +40,7 @@ body:
     attributes:
       label: Versions
       description: Tiefschlaf (`py -m tiefschlaf --version`), Python (`py --version`) and Windows
-      placeholder: Tiefschlaf 0.9.0, Python 3.13, Windows 11
+      placeholder: Tiefschlaf 0.10.0, Python 3.13, Windows 11
     validations:
       required: true
   - type: textarea

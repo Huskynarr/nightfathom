@@ -97,4 +97,4 @@ def test_twitches_only_in_series():
     area[[100, 130, 160, 190, 220]] = 5                                     # five, every 30 seconds
     area[[800, 830]] = 5                                                    # only two
     area[1200:1240] = 60                                                    # a turn
-    assert twitches_in_series(area) == 5
+    assert twitches_in_series(area) == [99, 129, 159, 189, 219]

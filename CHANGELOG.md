@@ -6,7 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Every night as a presentation with five slides: PowerPoint with editable texts, PDF, or images with `export --format png`.
+  PowerPoint needs one more package: `py -m pip install ".[camera,export]"`
+- `nights.csv`, a table of all nights for Excel
+- Export menu in the overview, and links to the slides of every night
+- The curves of the night in `result.json`, one value every 30 seconds
 - New versions are published automatically on GitHub, see "Publish a version" in the contributing guide
+
+### Changed
+- The dark theme has the same night blue as the slides
+- A clear message when a file is still open in Excel or PowerPoint
 
 ## [0.9.0] - 2027-01-01
 

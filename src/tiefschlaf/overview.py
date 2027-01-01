@@ -19,7 +19,11 @@ body{margin:0;background:var(--background);color:var(--ink);font:16px/1.45 syste
 main{max-width:1240px;margin:0 auto;padding:40px 24px 64px}
 header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px}
 h1{font-size:30px;margin:0}
-.look{color:var(--gray);font-size:14px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;color:var(--gray);font-size:14px}
+details{position:relative}
+summary{color:var(--ink);background:var(--tile);border:1px solid var(--gray);border-radius:6px;padding:4px 12px;cursor:pointer}
+.menu{position:absolute;right:0;z-index:1;margin-top:6px;padding:8px 0;min-width:270px;background:var(--tile);border:1px solid var(--gray);border-radius:8px}
+.menu a{display:block;padding:7px 16px;text-decoration:none}.menu a:hover{text-decoration:underline}
 select{font:inherit;color:var(--ink);background:var(--tile);border:1px solid var(--gray);border-radius:6px;padding:4px 8px;margin-left:6px}
 :focus-visible{outline:3px solid var(--breath);outline-offset:2px}
 .sub{color:var(--gray);margin:4px 0 32px}
@@ -100,9 +104,13 @@ def _rate(b) -> str:
             f'<circle class="dot" cx="{x(b["median"]):.1f}" cy="7" r="4.5"/></svg>{number(b["median"])}</span>')
 
 
-def page(entries: list[tuple[str, dict]]) -> str:
-    """entries: (link to the report, result), oldest first."""
-    results = [r for _link, r in entries]
+NAMES = {"pptx": "PowerPoint", "pdf": "PDF"}
+
+
+def page(entries: list[tuple[str, dict, dict]], table="", sheet="") -> str:
+    """entries: (link to the report, result, links to the presentation by kind), oldest first.
+    table, sheet: links to the table of all nights and to the doctor's sheet, if there are any."""
+    results = [r for _link, r, _files in entries]
     first, last = _axis(results)
     latest, earlier = results[-1], results[:-1][-14:]
 
@@ -118,14 +126,17 @@ def page(entries: list[tuple[str, dict]]) -> str:
     ]
     with_watch = any(r["watch"] for r in results)
     rows = []
-    for link, r in reversed(entries):
+    with_slides = any(files for _link, _r, files in entries)
+    for link, r, files in reversed(entries):
         watch = r["watch"]
         found = _("{found} of {all}", found=watch["rem_found"], all=watch["rem_phases"]) if watch else "–"
         rows.append(
             f'<tr><td><a href="{link}">{evening(evening_of(r))}</a></td><td class="strip">{_strip(r, first, last)}</td>'
             f"<td>{hours(r['in_bed_min'], unit=False)}</td><td>{percent(r['calm_percent'])}</td><td>{_rate(r['breathing'])}</td>"
             f"<td>{len(r['pauses'])}</td><td>{number(r['movements_per_hour'], 0)}</td>"
-            + (f"<td>{found}</td>" if with_watch else "") + "</tr>")
+            + (f"<td>{found}</td>" if with_watch else "")
+            + (f"<td>{' · '.join(f'<a href={chr(34)}{file}{chr(34)}>{kind.upper()}</a>' for kind, file in files.items()) or '–'}</td>"
+               if with_slides else "") + "</tr>")
     marks = "".join(f'<span style="left:{100 * i / (last - first):.2f}%">{(first + i + 12) % 24}</span>'
                     for i in range(0, last - first + 1, 2 if last - first > 9 else 1))
     legend = "".join(f'<span><i style="background:var(--{color}){extra}"></i>{name}</span>' for color, extra, name in (
@@ -133,18 +144,22 @@ def page(entries: list[tuple[str, dict]]) -> str:
         ("ink", ";width:3px", _("breathing pause (10 s or more)"))))
     looks = (("", _("automatic")), ("light", _("light theme")), ("dark", _("dark theme")),
              ("contrast-light", _("high contrast, light")), ("contrast-dark", _("high contrast, dark")))
+    exports = [(file, _("Last night as {format}", format=NAMES[kind])) for kind, file in entries[-1][2].items()]
+    exports += [(file, text) for file, text in ((table, _("All nights as a table (CSV)")), (sheet, _("Summary for your doctor"))) if file]
+    menu = "".join(f'<a href="{file}">{text}</a>' for file, text in exports)
+    menu = f'<details><summary>{_("Export")}</summary><div class="menu">{menu}</div></details>' if menu else ""
     options = "".join(f'<option value="{name}">{text}</option>' for name, text in looks)
     theme = "" if chosen() == "auto" else f' data-theme="{chosen()}"'
     return f"""<!DOCTYPE html>
 <html lang="{language()}"{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tiefschlaf</title><style>{STYLE}</style></head><body><main>
-<header><h1>Tiefschlaf</h1><label class="look">{_("Appearance")}<select id="look">{options}</select></label></header>{SWITCH}
+<header><h1>Tiefschlaf</h1><nav><label>{_("Appearance")}<select id="look">{options}</select></label>{menu}</nav></header>{SWITCH}
 <p class="sub">{_("{nights}, most recent: {evening}", nights=nights(len(results)), evening=evening(evening_of(latest)))}</p>
 <div class="tiles">{"".join(f'<div class="tile"><span>{name}</span><b>{value}</b><span>{note}</span></div>' for name, value, note in tiles)}</div>
 <div class="legend">{legend}</div>
 <div class="scroll"><table><thead><tr><th>{_("Evening")}</th><th class="strip"><div class="axis">{marks}</div></th><th>{_("In bed")}</th>
 <th>{_("Calm")}</th><th>{_("Breaths/min")}</th><th>{_("Pauses")}</th><th>{_("Movements/h")}</th>
-{f"<th>{_('Watch REM<br>found')}</th>" if with_watch else ""}</tr></thead>
+{f"<th>{_('Watch REM<br>found')}</th>" if with_watch else ""}{f"<th>{_('Slides')}</th>" if with_slides else ""}</tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
 <footer>{_("Tiefschlaf is not a medical device. REM sleep is estimated from irregular breathing. Breathing pauses are moments "
            "without visible breathing movement. They can neither confirm nor rule out sleep apnea.")}</footer>
@@ -152,11 +167,20 @@ def page(entries: list[tuple[str, dict]]) -> str:
 
 
 def write(s: Settings, say=print) -> Path | None:
+    from tiefschlaf.export import write_table
+
     target = target_folder(s, say)
     found = analyzed_nights(s)
     if not found:
         return None
-    link = lambda folder: f"{folder.name}/report.png" if folder.parent == target else (folder / "report.png").resolve().as_uri()
+    link = lambda file: f"{file.parent.name}/{file.name}" if file.parent.parent == target else file.resolve().as_uri()
+    entries = [(link(folder / "report.png"), r, {kind: link(folder / f"presentation.{kind}") for kind in NAMES
+                                                 if (folder / f"presentation.{kind}").exists()}) for folder, r in found]
+    table, sheet = target / "nights.csv", target / "doctor.html"
+    try:
+        write_table(s, say=say)
+    except PermissionError:                              # Excel locks a file as long as it is open
+        say(_("{file} is open in another program and keeps its old values for now", file=table))
     file = target / "overview.html"
-    file.write_text(page([(link(folder), r) for folder, r in found]), encoding="utf-8")
+    file.write_text(page(entries, table.name, sheet.name if sheet.exists() else ""), encoding="utf-8")
     return file

@@ -6,7 +6,7 @@
 
 Tiefschlaf macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
 vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
-liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit.
+liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als PowerPoint-Präsentation.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/overview.de-dark.png">
@@ -33,10 +33,11 @@ einem Bild übrig bleibt.
 ## Installieren
 
 Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss, Windows 10 oder 11 und Python 3.9 bis 3.14.
-Lade das Projekt herunter (grüner Knopf **Code** > **Download ZIP**), entpacke es und öffne dort eine Eingabeaufforderung:
+Lade die [neueste Version](https://github.com/Huskynarr/tiefschlaf/releases/latest) herunter (**Source code (zip)**), entpacke sie
+und öffne dort eine Eingabeaufforderung:
 
 ```
-py -m pip install ".[camera]"
+py -m pip install ".[camera,export]"
 py -m tiefschlaf setup --folder D:/Schlaf
 py -m tiefschlaf preview 60
 py -m tiefschlaf schedule 22:30
@@ -50,7 +51,10 @@ py -m tiefschlaf schedule 22:30
 
 ![Skizze: Die Kamera steht am Fußende und schaut aus 1 bis 2 m schräg von oben auf den Oberkörper](docs/setup.de.svg)
 
-Ohne Kamera ausprobieren: `py -m pip install .` und danach `py -m tiefschlaf demo` (rechnet einige Minuten).
+Ohne Kamera ausprobieren: `py -m pip install ".[export]"` und danach `py -m tiefschlaf demo` (rechnet einige Minuten).
+
+**Aktualisieren:** Die neue Version herunterladen und die Zeile mit `pip install` noch einmal ausführen. Nächte und Einstellungen
+bleiben, wie sie sind.
 
 ## Befehle
 
@@ -61,11 +65,29 @@ Ohne Kamera ausprobieren: `py -m pip install .` und danach `py -m tiefschlaf dem
 | `record` | Sofort aufnehmen, bis du Q drückst. Mit `--minutes 5` zum Testen. |
 | `analyze` | Die letzte Nacht neu auswerten, mit `--all` jede. |
 | `overview` | Die Seite mit allen Nächten öffnen. |
+| `export` | Die letzte Nacht als PowerPoint und PDF, dazu alle Nächte als Tabelle. Mit `--all` für jede Nacht. |
 | `doctor` | Druckfertige Zusammenfassung der letzten 3 Nächte für den Arzt, mit `--nights 7` auch mehr. |
 | `watch ORDNER` | Schlafphasen aus einem Samsung-Health-Export übernehmen und vergleichen. |
 | `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. |
 
 Vor jedem Befehl steht `py -m tiefschlaf`.
+
+## Exportieren
+
+![Vier Folien einer Nacht: Titelbild mit dem Abstandsraster, Kennzahlen, vermuteter Traumschlaf und was auffiel](docs/slides.de.png)
+
+Aus jeder Nacht wird auch eine Präsentation mit fünf Folien. Du findest sie in der Übersicht unter **Export**, zusammen mit der
+Tabelle aller Nächte und dem Arztblatt.
+
+- **PowerPoint:** Alle Texte lassen sich ändern, und Folien, die du ergänzt, sehen genauso aus. Hast du eine Präsentation geändert,
+  wird sie nie überschrieben, sondern bleibt unter anderem Namen erhalten. Für PowerPoint braucht es das Wort `export` in der Zeile
+  mit `pip install`.
+- **PDF:** Dieselben Folien zum Lesen und Weitergeben.
+- **Bilder:** `export --format png` macht aus jeder Folie ein Bild.
+- **Tabelle:** In `nights.csv` steht eine Zeile pro Nacht mit allen Kennzahlen. Sie öffnet sich in Excel.
+
+`export` erzeugt die Dateien neu, zum Beispiel für alle Nächte mit `--all`, auf hellem Grund mit `--theme light` oder in einem Ordner
+deiner Wahl mit `--to C:/Users/du/Desktop`.
 
 ## Sprachen und Aussehen
 
@@ -92,7 +114,7 @@ Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas f
 - **Atempausen:** Mindestens 10 Sekunden ohne sichtbare Atembewegung, mitten in ruhigem Atem.
 - **Vermuteter Traumschlaf:** Im REM-Schlaf wird der Atem unregelmäßig. Das ist eine Schätzung, keine Messung.
 
-Jede Nacht bekommt einen Ordner mit `report.png`, `timeline.csv` (alle 30 Sekunden, für Excel) und `result.json`.
+Jede Nacht bekommt einen Ordner mit `report.png`, der Präsentation, `timeline.csv` (alle 30 Sekunden, für Excel) und `result.json`.
 
 Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein:
 `setup --area 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft dabei.
@@ -117,8 +139,8 @@ Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
 ## Datenschutz
 
 Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Das Tiefenbild wird im Arbeitsspeicher auf 40 × 36 Werte verkleinert und
-dann verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte und Uhr-Exporte stehen in der `.gitignore`, und ein
-Test schlägt an, falls sie trotzdem im Repository landen.
+dann verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte, Präsentationen und Uhr-Exporte stehen in der
+`.gitignore`, und ein Test schlägt an, falls sie trotzdem im Repository landen.
 
 ## Mitmachen
 
@@ -134,6 +156,10 @@ py -m pip install -e ".[test]"
 py -m pytest
 ```
 
-## Lizenz
+## Versionen und Lizenz
 
-[MIT](LICENSE). Was in jeder Version neu ist, steht im [Changelog](CHANGELOG.md).
+Was neu ist, steht im [Changelog](CHANGELOG.md). Die Versionsnummern folgen [Semantic Versioning](https://semver.org/lang/de/): Eine
+neue mittlere Zahl bringt neue Funktionen, eine neue letzte Zahl nur Korrekturen. Bis Version 1.0 können sich mit der mittleren
+Zahl auch Befehle oder Dateien ändern.
+
+Tiefschlaf steht unter der [MIT-Lizenz](LICENSE).

@@ -26,7 +26,8 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 camera = ["pyk4a-bundle>=1.5.0.1"]
-test = ["pytest"]
+export = ["python-pptx>=1.0"]                # PowerPoint files
+test = ["pytest", "python-pptx>=1.0"]
 
 [project.scripts]
 tiefschlaf = "tiefschlaf.cli:main"

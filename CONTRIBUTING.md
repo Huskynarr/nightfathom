@@ -37,6 +37,7 @@ On Linux and macOS use `python3` instead of `py`. The tests take about two minut
 | `breathing.py`, `pauses.py` | Find breathing, movement and breathing pauses in the grid of distances |
 | `analysis.py`, `report.py` | Key figures and the nightly report |
 | `overview.py`, `doctor.py`, `page.py` | The HTML pages |
+| `slides.py`, `export.py` | The slides of a night as PowerPoint, PDF and images, and the table of all nights |
 | `watch.py` | Import and compare the sleep stages of a watch |
 | `cli.py`, `settings.py`, `schedule.py` | Commands, settings file, Windows Task Scheduler |
 | `i18n.py`, `locales/`, `themes.py` | Languages and colors |
@@ -57,7 +58,8 @@ To support another camera, write a class with the same five methods that returns
 - Every text a person can see goes through `_("English text")` and into every file in `locales/`.
 - Colors come from `themes.py` only. A test checks that text and marks stay readable in every theme.
 - New measurements need a test with a simulated night whose true values are known.
-- Only NumPy and Matplotlib as dependencies, and no internet access at run time. That is a promise to the users.
+- Only NumPy and Matplotlib as dependencies, and no internet access at run time. That is a promise to the users. The packages for
+  the camera and for PowerPoint are optional, everything else has to work without them.
 - Code, comments and commit messages are in English.
 
 ## Commits and versions
