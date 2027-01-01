@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.10.0] - 2027-01-01
+## [0.10.0] - 2027-01-02
 
 ### Added
 - Every night as a presentation with five slides: PowerPoint with editable texts, PDF, or images with `export --format png`.

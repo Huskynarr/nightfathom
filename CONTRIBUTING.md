@@ -93,9 +93,9 @@ For maintainers:
 
 1. Check that `CHANGELOG.md` describes everything new under "Unreleased".
 2. Run `py scripts/release.py`. It finds the next version from the commits since the last one, moves the entries of the changelog
-   there, and makes the commit and the tag. To choose yourself, add `major`, `minor`, `patch` or a number.
-3. Push both with the command that the script prints. GitHub runs the tests once more and then publishes the version with its part
-   of the changelog and the package to install.
+   there, and makes the commit. To choose yourself, add `major`, `minor`, `patch` or a number.
+3. Run `git push origin main`.
 
-You can also push only the commit, and then press **Run workflow** under
-[Actions > Release](https://github.com/Huskynarr/nightfathom/actions/workflows/release.yml). GitHub then creates the tag as well.
+GitHub does the rest. As soon as a new version number is on `main`, it runs the tests, creates the tag and publishes the version with
+its part of the changelog, the zip and the Python package. If something goes wrong on the way, you can try again with
+**Run workflow** under [Actions > Release](https://github.com/Huskynarr/nightfathom/actions/workflows/release.yml).

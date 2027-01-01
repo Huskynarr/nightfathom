@@ -77,9 +77,10 @@ def main(arguments):
 
     if git("status", "--porcelain"):
         raise SystemExit("There are changes that are not committed yet.")
+    git("fetch", "--quiet", "--tags")                    # GitHub creates them
     old = code_version()
     if not git("tag", "--list", f"v{old}"):
-        raise SystemExit(f"v{old} is not published yet, or its tag is missing here: git fetch --tags")
+        raise SystemExit(f"v{old} is not published yet: {REPOSITORY}/actions/workflows/release.yml")
     bump = arguments[0] if arguments else bump_for(git("log", f"v{old}..HEAD", "--format=%B%x00").split("\0\n"))
     if not bump:
         raise SystemExit(f"Nothing since v{old} that needs a new version.")
@@ -89,9 +90,7 @@ def main(arguments):
     CHANGELOG.write_text(new_section(changelog, old, new, f"{date.today():%Y-%m-%d}"), encoding="utf-8")
     CODE.write_text(CODE.read_text(encoding="utf-8").replace(f'"{old}"', f'"{new}"'), encoding="utf-8")
     git("commit", "-am", f"chore(release): v{new}")
-    git("tag", "-a", f"v{new}", "-m", f"v{new}")
-    print(f"v{old} -> v{new}. Publish it with: git push origin main v{new}\n"
-          f"Or push only main, and then press Run workflow on {REPOSITORY}/actions/workflows/release.yml")
+    print(f"v{old} -> v{new}. Publish it with: git push origin main")
 
 
 if __name__ == "__main__":
