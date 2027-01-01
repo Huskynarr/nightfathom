@@ -173,7 +173,7 @@ def _main(arguments):
     c.add_argument("--theme", choices=theme_names(), help=_("colors of reports and overview"))
     c = commands.add_parser("preview", help=_("align the camera, take a test image"))
     c.add_argument("seconds", type=int, nargs="?", default=0, help=_("take the image after this many seconds (time to lie down)"))
-    c = commands.add_parser("schedule", help=_("start automatically every evening (Windows)"))
+    c = commands.add_parser("schedule", help=_("start automatically every evening"))
     c.add_argument("clock", type=clock, nargs="?", default=time(21, 30), metavar="HH:MM")
     c.add_argument("--off", action="store_true", help=_("turn the automatic start off again"))
     c = commands.add_parser("night", help=_("wait until someone is in bed, record, analyze in the morning"))

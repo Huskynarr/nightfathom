@@ -7,7 +7,7 @@ from datetime import datetime, time
 import pytest
 
 from conftest import at
-from nightfathom import cli, night, schedule
+from nightfathom import cli, night
 from nightfathom.settings import Settings, load, save
 from nightfathom.simulation import SimKinect
 
@@ -107,19 +107,6 @@ def test_without_the_kinect_package(s, monkeypatch):
     with pytest.raises(SystemExit):
         cli.run_night(s, minutes=0.1, at_once=True)
     assert "Traceback" not in (s.folder / "nightfathom.log").read_text(encoding="utf-8")
-
-
-def test_schedule(tmp_path, monkeypatch):
-    python = tmp_path / "O'Neil" / "python.exe"
-    python.parent.mkdir()
-    script = schedule.create_script(time(22, 30), python)
-    assert "O''Neil" in script and "python.exe'" in script and "-At '22:30'" in script
-    assert script.index("Register-ScheduledTask -TaskName 'Nightfathom'") < script.index("-in 'Tiefschlaf' | Unregister-ScheduledTask")
-    python.with_name("pythonw.exe").write_text("")
-    assert "pythonw.exe'" in schedule.create_script(time(22, 30), python)
-    monkeypatch.setattr(schedule.sys, "platform", "linux")
-    with pytest.raises(SystemExit, match="cron"):
-        schedule.turn_on(time(22, 30))
 
 
 def test_demo(tmp_path, monkeypatch):

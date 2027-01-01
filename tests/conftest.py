@@ -29,6 +29,7 @@ def own_files(tmp_path, monkeypatch):
     """A test run must not end a real night or be mistaken for one."""
     monkeypatch.setattr("nightfathom.night.STOP_FILE", tmp_path / "stop")
     monkeypatch.setattr("nightfathom.status.FILE", tmp_path / "status")
+    monkeypatch.setattr("nightfathom.schedule.UNITS", tmp_path / "units")
 
 
 @pytest.fixture
