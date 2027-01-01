@@ -10,8 +10,8 @@ from pathlib import Path
 
 import numpy as np
 
-from tiefschlaf.camera import FIELD_OF_VIEW, FPS, GRID, TILE, UNIT_MM
-from tiefschlaf.i18n import _
+from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, TILE, UNIT_MM
+from nightfathom.i18n import _
 
 PART_SECONDS = 300
 # The first prototype wrote German names. Its recordings stay readable.

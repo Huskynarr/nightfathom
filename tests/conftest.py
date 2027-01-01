@@ -3,9 +3,9 @@ from datetime import datetime
 import matplotlib
 import pytest
 
-from tiefschlaf import i18n, themes
-from tiefschlaf.settings import Settings
-from tiefschlaf.simulation import SimKinect
+from nightfathom import i18n, themes
+from nightfathom.settings import Settings
+from nightfathom.simulation import SimKinect
 
 matplotlib.use("Agg")
 
@@ -27,7 +27,7 @@ def english_and_light(monkeypatch):
 @pytest.fixture(autouse=True)
 def own_stop_file(tmp_path, monkeypatch):
     """A test run must not end a real night."""
-    monkeypatch.setattr("tiefschlaf.night.STOP_FILE", tmp_path / "stop")
+    monkeypatch.setattr("nightfathom.night.STOP_FILE", tmp_path / "stop")
 
 
 @pytest.fixture
@@ -38,7 +38,7 @@ def s(tmp_path):
 @pytest.fixture(scope="session")
 def recorded(tmp_path_factory):
     """Two simulated hours with dreams, a breathing pause, a bathroom break and a USB dropout: (settings, folder, messages)."""
-    from tiefschlaf.night import record_night
+    from nightfathom.night import record_night
 
     base = tmp_path_factory.mktemp("night")
     s = Settings(folder=base / "ssd", fallback=base / "fallback")

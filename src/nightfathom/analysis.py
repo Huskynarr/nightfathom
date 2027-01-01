@@ -9,16 +9,16 @@ from pathlib import Path
 
 import numpy as np
 
-from tiefschlaf import __version__
-from tiefschlaf.breathing import (MIN_QUALITY, MOVE_DM2, SURE_QUALITY, WINDOW, breathing, moving_area, quietest_part,
+from nightfathom import __version__
+from nightfathom.breathing import (MIN_QUALITY, MOVE_DM2, SURE_QUALITY, WINDOW, breathing, moving_area, quietest_part,
                                   tile_area)
-from tiefschlaf.camera import UNIT_MM
-from tiefschlaf.i18n import _, csv_delimiter, number
-from tiefschlaf.night import allowed_tiles
-from tiefschlaf.pauses import CALM_DM2, find_pauses
-from tiefschlaf.report import draw
-from tiefschlaf.settings import Settings, all_nights
-from tiefschlaf.storage import load_night, runs
+from nightfathom.camera import UNIT_MM
+from nightfathom.i18n import _, csv_delimiter, number
+from nightfathom.night import allowed_tiles
+from nightfathom.pauses import CALM_DM2, find_pauses
+from nightfathom.report import draw
+from nightfathom.settings import Settings, all_nights
+from nightfathom.storage import load_night, runs
 
 SEGMENT = 30             # analysis in segments of 30 seconds, like in a sleep laboratory
 LARGE_DM2 = 20           # from this area on it is a larger movement
@@ -110,7 +110,7 @@ def twitches_in_series(area) -> list[int]:
 
 def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
     """watch_stages: sleep stages of a watch for this time, see watch.py."""
-    from tiefschlaf.watch import compare
+    from nightfathom.watch import compare
 
     folder = Path(folder)
     t0, D, present, info = load_night(folder, say)

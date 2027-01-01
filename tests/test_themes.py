@@ -4,9 +4,9 @@ from dataclasses import replace
 import matplotlib.image
 import pytest
 
-from tiefschlaf import overview, themes
-from tiefschlaf.analysis import analyze
-from tiefschlaf.themes import THEMES
+from nightfathom import overview, themes
+from nightfathom.analysis import analyze
+from nightfathom.themes import THEMES
 
 REAL_SYSTEM_THEME = themes.system_theme
 

@@ -1,4 +1,4 @@
-"""Settings: the defaults live here, your own values in tiefschlaf.ini in your home folder."""
+"""Settings: the defaults live here, your own values in nightfathom.ini in your home folder."""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime, time
 from pathlib import Path
 
-from tiefschlaf.i18n import _, languages
-from tiefschlaf.themes import THEMES
+from nightfathom.i18n import _, languages
+from nightfathom.themes import THEMES
 
 WHOLE_IMAGE = (0, 0, 40, 36)
 
@@ -28,7 +28,7 @@ class Settings:
 
 
 def ini_file() -> Path:
-    return Path(os.environ.get("TIEFSCHLAF_INI") or Path.home() / "tiefschlaf.ini")
+    return Path(os.environ.get("NIGHTFATHOM_INI") or Path.home() / "nightfathom.ini")
 
 
 def clock(text: str) -> time:
@@ -60,6 +60,9 @@ def theme_names() -> tuple:
 
 def load(file: Path | None = None) -> Settings:
     file = file or ini_file()
+    old = file.with_name("tiefschlaf.ini")               # from the time when the project was called Tiefschlaf
+    if not file.exists() and old.exists():
+        file = old
     ini = configparser.ConfigParser(interpolation=None)
     ini.read(file, encoding="utf-8-sig")
     path = lambda text: Path(text).expanduser()
@@ -88,7 +91,7 @@ def load(file: Path | None = None) -> Settings:
 def save(s: Settings, file: Path | None = None) -> Path:
     file = file or ini_file()
     file.write_text("\n".join([
-        "# " + _("Tiefschlaf settings. Save the file after editing, the next start uses the new values."),
+        "# " + _("Nightfathom settings. Save the file after editing, the next start uses the new values."),
         "",
         "[general]",
         "# " + _("Language of messages and reports: {names}", names=", ".join(language_names())),

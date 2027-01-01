@@ -1,6 +1,6 @@
 # Security policy
 
-Tiefschlaf records health data in a bedroom, so security and privacy problems are taken seriously.
+Nightfathom records health data in a bedroom, so security and privacy problems are taken seriously.
 
 ## Supported versions
 
@@ -9,7 +9,7 @@ Fixes are published as a new version. Older versions are not maintained.
 ## Report a problem
 
 Please **do not open a public issue**. Use GitHub's private form instead, only the maintainer can read it:
-<https://github.com/Huskynarr/tiefschlaf/security/advisories/new>
+<https://github.com/Huskynarr/nightfathom/security/advisories/new>
 
 Describe what happens, how to reproduce it and what it could lead to. Please do not attach real sleep data. Expect a first answer
 within about a week. If you like, you will be credited once the fix is published.

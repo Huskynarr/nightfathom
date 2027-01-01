@@ -1,10 +1,10 @@
-# Tiefschlaf: contactless sleep tracking with an Azure Kinect
+# Nightfathom: contactless sleep tracking with an Azure Kinect
 
 **English** | [Deutsch](README.de.md)
 
-[![Tests](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml)
+[![Tests](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml)
 
-Tiefschlaf turns an Azure Kinect depth camera into a sleep tracker. It measures breathing rate, movement, breathing pauses and
+Nightfathom turns an Azure Kinect depth camera into a sleep tracker. It measures breathing rate, movement, breathing pauses and
 likely REM sleep, without touching you and without storing a single image. It notices by itself when someone is in bed and when
 they got up. In the morning the report is ready, as a PowerPoint presentation too.
 
@@ -13,7 +13,8 @@ they got up. In the morning the report is ready, as a PowerPoint presentation to
   <img alt="Overview of three nights: one strip per night, with time in bed, calm time, breaths per minute and breathing pauses" src="docs/overview.png">
 </picture>
 
-*The charts on this page show simulated nights. The name is German: "Tiefschlaf" is deep sleep, and "Tiefe" means depth.*
+*The charts on this page show simulated nights. About the name: a fathom is an old measure of depth, and to fathom something means to
+understand it.*
 
 ## How a night works
 
@@ -34,17 +35,17 @@ everything that is kept of an image.
 ## Install
 
 You need an Azure Kinect DK with its power supply on a USB 3 port, Windows 10 or 11, and Python 3.9 to 3.14.
-Download the [latest version](https://github.com/Huskynarr/tiefschlaf/releases/latest) (**Source code (zip)**), unpack it and open a
+Download the [latest version](https://github.com/Huskynarr/nightfathom/releases/latest) (**Source code (zip)**), unpack it and open a
 command prompt in that folder:
 
 ```
 py -m pip install ".[camera,export]"
-py -m tiefschlaf setup --folder D:/Sleep
-py -m tiefschlaf preview 60
-py -m tiefschlaf schedule 22:30
+py -m nightfathom setup --folder D:/Sleep
+py -m nightfathom preview 60
+py -m nightfathom schedule 22:30
 ```
 
-- `setup` decides where the nights go. More settings are in `tiefschlaf.ini` in your home folder.
+- `setup` decides where the nights go. More settings are in `nightfathom.ini` in your home folder.
 - `preview 60` shows the depth image and gives you 60 seconds to lie down. A good view has your upper body in the middle of the
   image, 1 to 2 m away, seen at an angle from above, with nothing in between. The foot end or the side of the bed both work.
 - `schedule 22:30` starts every evening at 22:30 in the background. You have to be signed in to Windows, the screen may be off.
@@ -52,7 +53,7 @@ py -m tiefschlaf schedule 22:30
 
 ![Sketch: the camera stands at the foot of the bed and looks down at the upper body from 1 to 2 m away](docs/setup.svg)
 
-To try it without a camera, run `py -m pip install ".[export]"` and then `py -m tiefschlaf demo` (takes a few minutes).
+To try it without a camera, run `py -m pip install ".[export]"` and then `py -m nightfathom demo` (takes a few minutes).
 
 **Update:** Download the new version and run the line with `pip install` again. Your nights and settings stay as they are.
 
@@ -70,7 +71,7 @@ To try it without a camera, run `py -m pip install ".[export]"` and then `py -m 
 | `watch FOLDER` | Import sleep stages from a Samsung Health export and compare them. |
 | `schedule 22:30` | Start automatically every evening, `--off` turns it off again. |
 
-Put `py -m tiefschlaf` in front of every command.
+Put `py -m nightfathom` in front of every command.
 
 ## Export
 
@@ -90,14 +91,14 @@ of your choice with `--to C:/Users/you/Desktop`.
 
 ## Languages and appearance
 
-Messages, reports, overview and doctor's summary come in English and German. Tiefschlaf follows the language of Windows.
+Messages, reports, overview and doctor's summary come in English and German. Nightfathom follows the language of Windows.
 `setup --language de` sets it by hand.
 
 Reports and overview come in light, dark and two high-contrast themes. They follow Windows as well, including its contrast
 themes. You can switch in the top right corner of the overview, or for everything with `setup --theme contrast-dark`
 (`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). The doctor's summary stays light because it is made for paper.
 
-To add a language, copy [`locales/de.json`](src/tiefschlaf/locales/de.json), translate the right-hand side and open a pull
+To add a language, copy [`locales/de.json`](src/nightfathom/locales/de.json), translate the right-hand side and open a pull
 request. No code is needed, and a test tells you if something is missing.
 
 ## What it measures
@@ -122,7 +123,7 @@ If something next to the bed moves (a fan, a curtain, a pet's basket), narrow do
 
 1. In Samsung Health: **Settings** > **Download personal data**.
 2. Copy the folder `samsunghealth_...` from the phone to the PC.
-3. `py -m tiefschlaf watch C:/Users/you/Downloads/samsunghealth_...`
+3. `py -m nightfathom watch C:/Users/you/Downloads/samsunghealth_...`
 
 Report, overview and doctor's summary then show the sleep stages of the watch as well.
 
@@ -159,4 +160,4 @@ py -m pytest
 The [changelog](CHANGELOG.md) says what is new. Version numbers follow [Semantic Versioning](https://semver.org): a new middle
 number brings new features, a new last number only fixes. Until version 1.0 a new middle number may also change commands or files.
 
-Tiefschlaf is published under the [MIT license](LICENSE).
+Nightfathom is published under the [MIT license](LICENSE).

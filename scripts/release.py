@@ -18,8 +18,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-CODE, CHANGELOG = ROOT / "src" / "tiefschlaf" / "__init__.py", ROOT / "CHANGELOG.md"
-REPOSITORY = "https://github.com/Huskynarr/tiefschlaf"
+CODE, CHANGELOG = ROOT / "src" / "nightfathom" / "__init__.py", ROOT / "CHANGELOG.md"
+REPOSITORY = "https://github.com/Huskynarr/nightfathom"
 NUMBER = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 
 

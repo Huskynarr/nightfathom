@@ -8,15 +8,15 @@ from pathlib import Path
 
 import numpy as np
 
-from tiefschlaf.breathing import MIN_QUALITY, SURE_QUALITY, WINDOW, breathing_quality
-from tiefschlaf.camera import FIELD_OF_VIEW, FPS, GRID, CameraError, Kinect
-from tiefschlaf.i18n import _
-from tiefschlaf.settings import Settings, target_folder
-from tiefschlaf.storage import Writer
+from nightfathom.breathing import MIN_QUALITY, SURE_QUALITY, WINDOW, breathing_quality
+from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, CameraError, Kinect
+from nightfathom.i18n import _
+from nightfathom.settings import Settings, target_folder
+from nightfathom.storage import Writer
 
 CHECK_S = 30                 # how often to check whether someone breathes
 LEAD_S = 15 * 60             # this much of the time before is saved as well (lying down, first restlessness)
-STOP_FILE = Path.home() / ".tiefschlaf-stop"             # when this file appears, the running night ends
+STOP_FILE = Path.home() / ".nightfathom-stop"             # when this file appears, the running night ends
 
 
 def next_time(now: float, clock) -> float:
@@ -82,7 +82,7 @@ class Watcher:
 
 
 def should_stop() -> bool:
-    """Was "tiefschlaf stop" called in another window, or Q pressed in this one (Windows only)?"""
+    """Was "nightfathom stop" called in another window, or Q pressed in this one (Windows only)?"""
     if STOP_FILE.exists():
         STOP_FILE.unlink()
         return True

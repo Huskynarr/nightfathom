@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from tiefschlaf.camera import FPS, GRID, UNIT_MM, CameraError
+from nightfathom.camera import FPS, GRID, UNIT_MM, CameraError
 
 ROW, COLUMN = np.mgrid[0:GRID[0], 0:GRID[1]].astype(float) * 8 + 4
 CORNERS = ((COLUMN - 160) / 175) ** 2 + ((ROW - 144) / 165) ** 2 > 1

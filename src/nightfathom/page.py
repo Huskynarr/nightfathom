@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from tiefschlaf.i18n import _
+from nightfathom.i18n import _
 
 NBSP = "\u00a0"          # no-break space: keeps number and unit on one line
 

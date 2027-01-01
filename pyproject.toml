@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tiefschlaf"
+name = "nightfathom"
 description = "Contactless sleep tracking with an Azure Kinect: breathing, movement and likely REM sleep from depth data, no images stored"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -30,16 +30,16 @@ export = ["python-pptx>=1.0"]                # PowerPoint files
 test = ["pytest", "python-pptx>=1.0"]
 
 [project.scripts]
-tiefschlaf = "tiefschlaf.cli:main"
+nightfathom = "nightfathom.cli:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "tiefschlaf.__version__" }
+version = { attr = "nightfathom.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-tiefschlaf = ["locales/*.json"]
+nightfathom = ["locales/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

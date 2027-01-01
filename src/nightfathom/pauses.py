@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import numpy as np
 
-from tiefschlaf.breathing import MIN_QUALITY, breathing
-from tiefschlaf.camera import UNIT_MM
-from tiefschlaf.storage import runs
+from nightfathom.breathing import MIN_QUALITY, breathing
+from nightfathom.camera import UNIT_MM
+from nightfathom.storage import runs
 
 PAUSE_S = 10             # a pause counts from this length on
 STEP, BEFORE, AFTER = 10, 28, 32                         # seconds

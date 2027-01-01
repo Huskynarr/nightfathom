@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security or privacy problem
-    url: https://github.com/Huskynarr/tiefschlaf/security/advisories/new
+    url: https://github.com/Huskynarr/nightfathom/security/advisories/new
     about: Please use the private form, not a public issue.
   - name: Questions about your health
-    url: https://github.com/Huskynarr/tiefschlaf#limits
-    about: Tiefschlaf is not a medical device. Please talk to a doctor.
+    url: https://github.com/Huskynarr/nightfathom#limits
+    about: Nightfathom is not a medical device. Please talk to a doctor.

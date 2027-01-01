@@ -39,15 +39,15 @@ body:
     id: version
     attributes:
       label: Versions
-      description: Tiefschlaf (`py -m tiefschlaf --version`), Python (`py --version`) and Windows
-      placeholder: Tiefschlaf 0.10.0, Python 3.13, Windows 11
+      description: Nightfathom (`py -m nightfathom --version`), Python (`py --version`) and Windows
+      placeholder: Nightfathom 0.10.0, Python 3.13, Windows 11
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
       label: Messages
-      description: The error message, or the last lines of `tiefschlaf.log` from your recordings folder. Remove your name from paths.
+      description: The error message, or the last lines of `nightfathom.log` from your recordings folder. Remove your name from paths.
       render: text
   - type: checkboxes
     id: privacy

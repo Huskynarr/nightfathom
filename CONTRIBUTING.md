@@ -1,4 +1,4 @@
-# Contributing to Tiefschlaf
+# Contributing to Nightfathom
 
 Thanks for your interest! Issues and pull requests are welcome in English or German. Everyone who takes part follows the
 [code of conduct](CODE_OF_CONDUCT.md).
@@ -6,7 +6,7 @@ Thanks for your interest! Issues and pull requests are welcome in English or Ger
 ## Please never post sleep data
 
 Recordings, reports, presentations, `result.json`, `timeline.csv`, `nights.csv` and watch exports are health data. Keep them out
-of issues, pull requests and commits. To show a problem, describe it, or use a simulated night from `py -m tiefschlaf demo`. An
+of issues, pull requests and commits. To show a problem, describe it, or use a simulated night from `py -m nightfathom demo`. An
 automatic check rejects such files in the repository.
 
 ## Good places to start
@@ -20,8 +20,8 @@ automatic check rejects such files in the repository.
 You need Python 3.9 or newer, but no camera.
 
 ```
-git clone https://github.com/Huskynarr/tiefschlaf
-cd tiefschlaf
+git clone https://github.com/Huskynarr/nightfathom
+cd nightfathom
 py -m pip install -e ".[test]"
 py -m pytest
 ```
@@ -30,7 +30,7 @@ On Linux and macOS use `python3` instead of `py`. The tests take about two minut
 
 ## Where things are
 
-| File in `src/tiefschlaf` | Job |
+| File in `src/nightfathom` | Job |
 | --- | --- |
 | `camera.py`, `simulation.py` | The real and the simulated Kinect. Both offer `open`, `read`, `close`, `now` and `sleep`. |
 | `night.py`, `storage.py` | Wait, record, stop, and save the night in small parts |
@@ -46,10 +46,10 @@ To support another camera, write a class with the same five methods that returns
 
 ## Add or improve a translation
 
-1. Copy `src/tiefschlaf/locales/de.json` to your language code, for example `fr.json`.
+1. Copy `src/nightfathom/locales/de.json` to your language code, for example `fr.json`.
 2. Translate the right-hand side of every line. Leave everything in curly brackets as it is.
 3. Adjust `formats` at the top: decimal sign, percent, CSV separator, dates, names of weekdays and months.
-4. Look at the result with `py -m tiefschlaf setup --language fr` and `py -m tiefschlaf demo --nights 1`.
+4. Look at the result with `py -m nightfathom setup --language fr` and `py -m nightfathom demo --nights 1`.
 
 `py -m pytest tests/test_languages.py` tells you what is missing.
 
@@ -98,4 +98,4 @@ For maintainers:
    of the changelog and the package to install.
 
 You can also push only the commit, and then press **Run workflow** under
-[Actions > Release](https://github.com/Huskynarr/tiefschlaf/actions/workflows/release.yml). GitHub then creates the tag as well.
+[Actions > Release](https://github.com/Huskynarr/nightfathom/actions/workflows/release.yml). GitHub then creates the tag as well.

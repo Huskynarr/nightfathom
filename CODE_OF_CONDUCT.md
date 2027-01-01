@@ -61,7 +61,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the maintainer, [@Huskynarr](https://github.com/Huskynarr), via
 GitHub — either through a
-[private report](https://github.com/Huskynarr/tiefschlaf/security/advisories/new)
+[private report](https://github.com/Huskynarr/nightfathom/security/advisories/new)
 or via the contact options on the maintainer's GitHub profile.
 All complaints will be reviewed and investigated promptly and fairly.
 

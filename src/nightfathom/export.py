@@ -6,11 +6,11 @@ import csv
 from importlib.util import find_spec
 from pathlib import Path
 
-from tiefschlaf import slides, themes
-from tiefschlaf.analysis import analyzed_nights
-from tiefschlaf.i18n import _, csv_delimiter, number
-from tiefschlaf.page import evening_of, in_bed
-from tiefschlaf.settings import Settings, target_folder
+from nightfathom import slides, themes
+from nightfathom.analysis import analyzed_nights
+from nightfathom.i18n import _, csv_delimiter, number
+from nightfathom.page import evening_of, in_bed
+from nightfathom.settings import Settings, target_folder
 
 PRESENTATIONS = ("pptx", "pdf", "png")
 

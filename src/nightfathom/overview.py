@@ -6,12 +6,12 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 from statistics import mean
 
-from tiefschlaf.analysis import analyzed_nights
-from tiefschlaf.i18n import _, evening, language, number, percent
-from tiefschlaf.page import evening_of, hours, in_bed, moment, nights, rectangle
-from tiefschlaf.settings import Settings, target_folder
-from tiefschlaf.storage import runs
-from tiefschlaf.themes import adaptive_css, chosen
+from nightfathom.analysis import analyzed_nights
+from nightfathom.i18n import _, evening, language, number, percent
+from nightfathom.page import evening_of, hours, in_bed, moment, nights, rectangle
+from nightfathom.settings import Settings, target_folder
+from nightfathom.storage import runs
+from nightfathom.themes import adaptive_css, chosen
 
 STYLE = adaptive_css() + """
 *{box-sizing:border-box}
@@ -52,7 +52,7 @@ footer{color:var(--gray);font-size:14px;margin-top:32px;max-width:72ch}
 
 # Remembers the choice in this browser. Without a choice the page follows the settings, or the system
 SWITCH = """<script>
-{const root = document.documentElement, look = document.getElementById("look"), key = "tiefschlaf-theme";
+{const root = document.documentElement, look = document.getElementById("look"), key = "nightfathom-theme";
 const show = name => { if (name) root.dataset.theme = name; else delete root.dataset.theme; look.value = name; };
 let name = root.dataset.theme || "";
 try { name = localStorage.getItem(key) ?? name; } catch {}
@@ -152,8 +152,8 @@ def page(entries: list[tuple[str, dict, dict]], table="", sheet="") -> str:
     theme = "" if chosen() == "auto" else f' data-theme="{chosen()}"'
     return f"""<!DOCTYPE html>
 <html lang="{language()}"{theme}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tiefschlaf</title><style>{STYLE}</style></head><body><main>
-<header><h1>Tiefschlaf</h1><nav><label>{_("Appearance")}<select id="look">{options}</select></label>{menu}</nav></header>{SWITCH}
+<title>Nightfathom</title><style>{STYLE}</style></head><body><main>
+<header><h1>Nightfathom</h1><nav><label>{_("Appearance")}<select id="look">{options}</select></label>{menu}</nav></header>{SWITCH}
 <p class="sub">{_("{nights}, most recent: {evening}", nights=nights(len(results)), evening=evening(evening_of(latest)))}</p>
 <div class="tiles">{"".join(f'<div class="tile"><span>{name}</span><b>{value}</b><span>{note}</span></div>' for name, value, note in tiles)}</div>
 <div class="legend">{legend}</div>
@@ -161,13 +161,13 @@ def page(entries: list[tuple[str, dict, dict]], table="", sheet="") -> str:
 <th>{_("Calm")}</th><th>{_("Breaths/min")}</th><th>{_("Pauses")}</th><th>{_("Movements/h")}</th>
 {f"<th>{_('Watch REM<br>found')}</th>" if with_watch else ""}{f"<th>{_('Slides')}</th>" if with_slides else ""}</tr></thead>
 <tbody>{"".join(rows)}</tbody></table></div>
-<footer>{_("Tiefschlaf is not a medical device. REM sleep is estimated from irregular breathing. Breathing pauses are moments "
+<footer>{_("Nightfathom is not a medical device. REM sleep is estimated from irregular breathing. Breathing pauses are moments "
            "without visible breathing movement. They can neither confirm nor rule out sleep apnea.")}</footer>
 </main></body></html>"""
 
 
 def write(s: Settings, say=print) -> Path | None:
-    from tiefschlaf.export import write_table
+    from nightfathom.export import write_table
 
     target = target_folder(s, say)
     found = analyzed_nights(s)

@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 
 from conftest import at
-from tiefschlaf import doctor, i18n, overview
-from tiefschlaf.analysis import CALM, EMPTY, analyze, likely_dreams, twitches_in_series
-from tiefschlaf.page import evening_of, in_bed
+from nightfathom import doctor, i18n, overview
+from nightfathom.analysis import CALM, EMPTY, analyze, likely_dreams, twitches_in_series
+from nightfathom.page import evening_of, in_bed
 
 
 @pytest.fixture(scope="module")

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tiefschlaf import i18n
+from nightfathom import i18n
 
 
 def texts_in_code():

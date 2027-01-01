@@ -3,9 +3,9 @@ import json
 import numpy as np
 import pytest
 
-from tiefschlaf import storage
-from tiefschlaf.camera import FPS, GRID
-from tiefschlaf.storage import Writer, load_night, pack, unpack
+from nightfathom import storage
+from nightfathom.camera import FPS, GRID
+from nightfathom.storage import Writer, load_night, pack, unpack
 
 
 def grids(n, seed=0):

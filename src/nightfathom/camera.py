@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from tiefschlaf.i18n import _
+from nightfathom.i18n import _
 
 FPS = 5                      # frames per second, plenty for breathing
 TILE = 8                     # this many pixels squared are averaged into one value

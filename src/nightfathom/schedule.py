@@ -6,9 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tiefschlaf.i18n import _
+from nightfathom.i18n import _
 
-NAME = "Tiefschlaf"
+NAME, OLD_NAME = "Nightfathom", "Tiefschlaf"             # the project had another name at first
 
 
 def _quote(value) -> str:
@@ -22,22 +22,25 @@ def create_script(clock, python=None) -> str:
     program = windowless if windowless.exists() else python
     return "; ".join([
         "$ErrorActionPreference = 'Stop'",
-        f"$action = New-ScheduledTaskAction -Execute {_quote(program)} -Argument '-m tiefschlaf night --scheduled'",
+        f"$action = New-ScheduledTaskAction -Execute {_quote(program)} -Argument '-m nightfathom night --scheduled'",
         f"$trigger = New-ScheduledTaskTrigger -Daily -At {_quote(f'{clock:%H:%M}')}",
         "$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable "
         "-WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 18)",
         f"Register-ScheduledTask -TaskName {_quote(NAME)} -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null",
+        remove_script(OLD_NAME),
     ])
 
 
-def remove_script() -> str:
-    return f"$ErrorActionPreference = 'Stop'; Unregister-ScheduledTask -TaskName {_quote(NAME)} -Confirm:$false"
+def remove_script(*names) -> str:
+    """PowerShell commands that remove the tasks with these names, if there are any."""
+    return ("$ErrorActionPreference = 'Stop'; Get-ScheduledTask "
+            f"| Where-Object TaskName -in {','.join(map(_quote, names))} | Unregister-ScheduledTask -Confirm:$false")
 
 
 def _run(script: str):
     if sys.platform != "win32":
         raise SystemExit(_("Scheduling works on Windows only. On Linux use cron, for example:")
-                         + f"\n    30 22 * * * {sys.executable} -m tiefschlaf night --scheduled")
+                         + f"\n    30 22 * * * {sys.executable} -m nightfathom night --scheduled")
     done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
                           capture_output=True, text=True, errors="replace")
     if done.returncode:
@@ -49,4 +52,4 @@ def turn_on(clock):
 
 
 def turn_off():
-    _run(remove_script())
+    _run(remove_script(NAME, OLD_NAME))

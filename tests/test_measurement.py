@@ -3,12 +3,12 @@
 import numpy as np
 import pytest
 
-from tiefschlaf.breathing import MIN_QUALITY, SURE_QUALITY, breathing, breathing_quality, moving_area, tile_area
-from tiefschlaf.camera import FIELD_OF_VIEW, FPS, GRID, shrink
-from tiefschlaf.night import allowed_tiles
-from tiefschlaf.pauses import find_pauses
-from tiefschlaf.settings import WHOLE_IMAGE
-from tiefschlaf.simulation import SimKinect
+from nightfathom.breathing import MIN_QUALITY, SURE_QUALITY, breathing, breathing_quality, moving_area, tile_area
+from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, shrink
+from nightfathom.night import allowed_tiles
+from nightfathom.pauses import find_pauses
+from nightfathom.settings import WHOLE_IMAGE
+from nightfathom.simulation import SimKinect
 
 
 def film(minutes, start=0, **script):

@@ -6,9 +6,9 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
-from tiefschlaf.i18n import _, date, number, percent
-from tiefschlaf.storage import runs
-from tiefschlaf.themes import active
+from nightfathom.i18n import _, date, number, percent
+from nightfathom.storage import runs
+from nightfathom.themes import active
 
 def duration(minutes: float) -> str:
     minutes = int(round(minutes))

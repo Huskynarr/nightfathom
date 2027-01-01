@@ -1,4 +1,4 @@
-"""Commands: tiefschlaf setup | preview | schedule | night | stop | record | analyze | overview | export | watch | doctor | demo"""
+"""Commands: nightfathom setup | preview | schedule | night | stop | record | analyze | overview | export | watch | doctor | demo"""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
 
-from tiefschlaf import __version__, doctor, export, i18n, night, overview, schedule, themes
-from tiefschlaf.analysis import analyze, load_result
-from tiefschlaf.i18n import _, number
-from tiefschlaf.page import hours
-from tiefschlaf.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
+from nightfathom import __version__, doctor, export, i18n, night, overview, schedule, themes
+from nightfathom.analysis import analyze, load_result
+from nightfathom.i18n import _, number
+from nightfathom.page import hours
+from nightfathom.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
                                  target_folder, theme_names)
-from tiefschlaf.storage import keep_awake
-from tiefschlaf.watch import read_export
+from nightfathom.storage import keep_awake
+from nightfathom.watch import read_export
 
 for stream in (sys.stdout, sys.stderr):                  # None when Windows starts it without a window
     if hasattr(stream, "reconfigure"):
@@ -25,12 +25,12 @@ for stream in (sys.stdout, sys.stderr):                  # None when Windows sta
 
 
 def logger(s, now=datetime.now):
-    """Messages go to the console and to tiefschlaf.log, because the scheduled night runs without a window."""
+    """Messages go to the console and to nightfathom.log, because the scheduled night runs without a window."""
     def say(text):
         line = f"{now():%Y-%m-%d %H:%M:%S}  {text}"
         print(line, flush=True)
         try:
-            with open(target_folder(s, lambda _text: None) / "tiefschlaf.log", "a", encoding="utf-8") as f:
+            with open(target_folder(s, lambda _text: None) / "nightfathom.log", "a", encoding="utf-8") as f:
                 f.write(line + "\n")
         except OSError:
             pass
@@ -103,7 +103,7 @@ def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, 
 
 def demo(target: Path, count: int):
     """Send simulated nights through the same chain as real ones."""
-    from tiefschlaf.simulation import SimKinect
+    from nightfathom.simulation import SimKinect
 
     s = Settings(folder=target, fallback=target)
     for i in range(count):
@@ -131,8 +131,8 @@ def _main(arguments):
     s = load()
     i18n.use(s.language)
     themes.use(s.theme)
-    p = argparse.ArgumentParser(prog="tiefschlaf", description=_("Track sleep with a depth camera, without storing images."))
-    p.add_argument("--version", action="version", version=f"Tiefschlaf {__version__}")
+    p = argparse.ArgumentParser(prog="nightfathom", description=_("Track sleep with a depth camera, without storing images."))
+    p.add_argument("--version", action="version", version=f"Nightfathom {__version__}")
     commands = p.add_subparsers(dest="command", metavar=_("COMMAND"))
     c = commands.add_parser("setup", help=_("create or change the settings ({file})", file=ini_file()))
     c.add_argument("--folder", type=Path, help=_("where the nights go, for example D:/Sleep"))
@@ -167,7 +167,7 @@ def _main(arguments):
     c.add_argument("--nights", type=int, default=3)
     c = commands.add_parser("demo", help=_("try it without a camera: simulated nights"))
     c.add_argument("--nights", type=int, default=3)
-    c.add_argument("--folder", type=Path, default=Path("tiefschlaf-demo"))
+    c.add_argument("--folder", type=Path, default=Path("nightfathom-demo"))
     a = p.parse_args(arguments)
 
     if not a.command:
@@ -179,7 +179,7 @@ def _main(arguments):
         i18n.use(s.language)
         print(_("Settings: {file}", file=save(s)))
     elif a.command == "preview":
-        from tiefschlaf.preview import preview
+        from nightfathom.preview import preview
         preview(s, a.seconds)
     elif a.command == "schedule":
         if a.off:
@@ -187,7 +187,7 @@ def _main(arguments):
             print(_("The automatic start is turned off."))
         else:
             schedule.turn_on(a.clock)
-            print(_("Tiefschlaf now starts automatically every day at {time}.", time=f"{a.clock:%H:%M}"))
+            print(_("Nightfathom now starts automatically every day at {time}.", time=f"{a.clock:%H:%M}"))
     elif a.command == "night":
         run_night(s, a.scheduled)
     elif a.command == "stop":
@@ -200,7 +200,7 @@ def _main(arguments):
             s = replace(s, watch_export=a.path or s.watch_export)
             if not s.watch_export or not s.watch_export.exists():
                 raise SystemExit(_("Where is the export? For example: {example}",
-                                   example="tiefschlaf watch C:/Users/me/Downloads/samsunghealth_..."))
+                                   example="nightfathom watch C:/Users/me/Downloads/samsunghealth_..."))
             stages = read_export(s.watch_export)
             if not stages:
                 raise SystemExit(_("There are no sleep stages in {folder} (file com.samsung.health.sleep_stage...csv).",

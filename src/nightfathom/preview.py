@@ -7,10 +7,10 @@ from pathlib import Path
 
 import numpy as np
 
-from tiefschlaf.camera import CameraError, Kinect
-from tiefschlaf.i18n import _, number
-from tiefschlaf.settings import Settings, target_folder
-from tiefschlaf.themes import active
+from nightfathom.camera import CameraError, Kinect
+from nightfathom.i18n import _, number
+from nightfathom.settings import Settings, target_folder
+from nightfathom.themes import active
 
 
 def beep(count=1):

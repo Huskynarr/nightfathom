@@ -1,8 +1,8 @@
 import numpy as np
 
 from conftest import at
-from tiefschlaf.preview import preview
-from tiefschlaf.simulation import SimKinect
+from nightfathom.preview import preview
+from nightfathom.simulation import SimKinect
 
 
 class FullSize(SimKinect):

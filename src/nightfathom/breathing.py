@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from tiefschlaf.camera import UNIT_MM
-from tiefschlaf.storage import runs
+from nightfathom.camera import UNIT_MM
+from nightfathom.storage import runs
 
 WINDOW = 60              # window length for the breathing rate in seconds
 MOVE_MM = 15             # a change of this distance within 1 s is movement

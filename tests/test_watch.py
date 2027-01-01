@@ -1,7 +1,7 @@
 import zipfile
 from datetime import datetime, timezone
 
-from tiefschlaf.watch import read_export
+from nightfathom.watch import read_export
 
 NAME = "com.samsung.health.sleep_stage.20260115120000.csv"
 # This is what the export looks like: kind of data above the column names, UTC, one comma too many at the end of a line

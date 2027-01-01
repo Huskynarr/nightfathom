@@ -3,11 +3,11 @@ from datetime import datetime, time
 import pytest
 
 from conftest import at
-from tiefschlaf import night
-from tiefschlaf.night import next_time, record_night
-from tiefschlaf.settings import Settings
-from tiefschlaf.simulation import SimKinect
-from tiefschlaf.storage import load_night
+from nightfathom import night
+from nightfathom.night import next_time, record_night
+from nightfathom.settings import Settings
+from nightfathom.simulation import SimKinect
+from nightfathom.storage import load_night
 
 
 def test_next_time():

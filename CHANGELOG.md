@@ -16,12 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - New versions are published automatically on GitHub, see "Publish a version" in the contributing guide
 
 ### Changed
+- The project is called Nightfathom now, before it was Tiefschlaf. The commands start with `py -m nightfathom`. Settings from
+  `tiefschlaf.ini` are still read, and `schedule` replaces the old task in Windows
 - The dark theme has the same night blue as the slides
 - A clear message when a file is still open in Excel or PowerPoint
 
 ## [0.9.0] - 2027-01-01
 
-First version.
+First version, still under the name Tiefschlaf.
 
 ### Added
 - Automatic nights: starts every evening, waits for someone to breathe in the bed, records, stops in the morning
@@ -32,6 +34,6 @@ First version.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/tiefschlaf/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/Huskynarr/tiefschlaf/compare/4965d82...v0.10.0
-[0.9.0]: https://github.com/Huskynarr/tiefschlaf/tree/4965d82
+[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Huskynarr/nightfathom/compare/4965d82...v0.10.0
+[0.9.0]: https://github.com/Huskynarr/nightfathom/tree/4965d82

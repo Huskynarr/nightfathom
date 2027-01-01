@@ -5,11 +5,11 @@ from __future__ import annotations
 from datetime import timedelta
 from pathlib import Path
 
-from tiefschlaf.analysis import analyzed_nights
-from tiefschlaf.i18n import _, date, evening, language, number
-from tiefschlaf.page import NBSP, evening_of, hours, in_bed, moment, nights, rectangle
-from tiefschlaf.settings import Settings, target_folder
-from tiefschlaf.themes import css
+from nightfathom.analysis import analyzed_nights
+from nightfathom.i18n import _, date, evening, language, number
+from nightfathom.page import NBSP, evening_of, hours, in_bed, moment, nights, rectangle
+from nightfathom.settings import Settings, target_folder
+from nightfathom.themes import css
 
 # Always light, because it is meant for paper
 STYLE = f":root{{{css('light')}}}" + """
@@ -133,7 +133,7 @@ def page(results: list[dict]) -> str:
 {"".join(f"<figure><figcaption>{evening(evening_of(r))}</figcaption>{_course(r)}</figure>" for r in results)}
 <h2>{_("Method and limits")}</h2>
 <p>{_("A depth camera (Azure Kinect) measures the distance to the blanket five times per second. A regular rise counts as a breath, "
-      "a jump of more than 15 mm as movement. The analysis (Tiefschlaf {version}) is free software and not a medical device.",
+      "a jump of more than 15 mm as movement. The analysis (Nightfathom {version}) is free software and not a medical device.",
       version=results[-1]["version"])}</p>
 <ul>{"".join(f"<li><b>{name}</b> {text}</li>" for name, text in limits)}</ul>
 </body></html>"""

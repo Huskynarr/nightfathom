@@ -1,10 +1,10 @@
-# Tiefschlaf: Schlaf messen mit der Azure Kinect
+# Nightfathom: Schlaf messen mit der Azure Kinect
 
 [English](README.md) | **Deutsch**
 
-[![Tests](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/tiefschlaf/actions/workflows/tests.yml)
+[![Tests](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml)
 
-Tiefschlaf macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
+Nightfathom macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
 vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
 liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als PowerPoint-Präsentation.
 
@@ -13,7 +13,8 @@ liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als P
   <img alt="Übersicht mit drei Nächten: ein Streifen je Nacht, dazu Zeit im Bett, Ruhe, Atemzüge pro Minute und Atempausen" src="docs/overview.de.png">
 </picture>
 
-*Die Diagramme auf dieser Seite zeigen simulierte Nächte.*
+*Die Diagramme auf dieser Seite zeigen simulierte Nächte. Zum Namen: „fathom“ ist ein altes englisches Tiefenmaß, und „to fathom“
+heißt ergründen.*
 
 ## So läuft eine Nacht
 
@@ -33,17 +34,17 @@ einem Bild übrig bleibt.
 ## Installieren
 
 Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss, Windows 10 oder 11 und Python 3.9 bis 3.14.
-Lade die [neueste Version](https://github.com/Huskynarr/tiefschlaf/releases/latest) herunter (**Source code (zip)**), entpacke sie
+Lade die [neueste Version](https://github.com/Huskynarr/nightfathom/releases/latest) herunter (**Source code (zip)**), entpacke sie
 und öffne dort eine Eingabeaufforderung:
 
 ```
 py -m pip install ".[camera,export]"
-py -m tiefschlaf setup --folder D:/Schlaf
-py -m tiefschlaf preview 60
-py -m tiefschlaf schedule 22:30
+py -m nightfathom setup --folder D:/Schlaf
+py -m nightfathom preview 60
+py -m nightfathom schedule 22:30
 ```
 
-- `setup` legt fest, wo die Nächte landen. Weitere Einstellungen stehen in `tiefschlaf.ini` in deinem Benutzerordner.
+- `setup` legt fest, wo die Nächte landen. Weitere Einstellungen stehen in `nightfathom.ini` in deinem Benutzerordner.
 - `preview 60` zeigt das Tiefenbild und gibt dir 60 Sekunden, dich hinzulegen. Gut ist: Oberkörper in der Bildmitte,
   1 bis 2 m Abstand, Blick schräg von oben, nichts im Weg. Vom Fußende oder von der Seite geht beides.
 - `schedule 22:30` startet jeden Abend um 22:30 Uhr im Hintergrund. Du musst bei Windows angemeldet sein, der Bildschirm
@@ -51,7 +52,7 @@ py -m tiefschlaf schedule 22:30
 
 ![Skizze: Die Kamera steht am Fußende und schaut aus 1 bis 2 m schräg von oben auf den Oberkörper](docs/setup.de.svg)
 
-Ohne Kamera ausprobieren: `py -m pip install ".[export]"` und danach `py -m tiefschlaf demo` (rechnet einige Minuten).
+Ohne Kamera ausprobieren: `py -m pip install ".[export]"` und danach `py -m nightfathom demo` (rechnet einige Minuten).
 
 **Aktualisieren:** Die neue Version herunterladen und die Zeile mit `pip install` noch einmal ausführen. Nächte und Einstellungen
 bleiben, wie sie sind.
@@ -70,7 +71,7 @@ bleiben, wie sie sind.
 | `watch ORDNER` | Schlafphasen aus einem Samsung-Health-Export übernehmen und vergleichen. |
 | `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. |
 
-Vor jedem Befehl steht `py -m tiefschlaf`.
+Vor jedem Befehl steht `py -m nightfathom`.
 
 ## Exportieren
 
@@ -91,14 +92,14 @@ deiner Wahl mit `--to C:/Users/du/Desktop`.
 
 ## Sprachen und Aussehen
 
-Meldungen, Berichte, Übersicht und Arztblatt gibt es auf Deutsch und Englisch. Tiefschlaf richtet sich nach der Sprache von
+Meldungen, Berichte, Übersicht und Arztblatt gibt es auf Deutsch und Englisch. Nightfathom richtet sich nach der Sprache von
 Windows. Mit `setup --language en` stellst du sie von Hand ein.
 
 Berichte und Übersicht gibt es hell, dunkel und zweimal mit hohem Kontrast. Auch das richtet sich nach Windows, samt den
 Kontrastdesigns. Umschalten kannst du oben rechts in der Übersicht, oder für alles mit `setup --theme contrast-dark`
 (`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). Das Arztblatt bleibt hell, weil es für Papier gedacht ist.
 
-Eine Sprache ergänzen: [`locales/de.json`](src/tiefschlaf/locales/de.json) kopieren, die rechte Seite übersetzen und einen Pull
+Eine Sprache ergänzen: [`locales/de.json`](src/nightfathom/locales/de.json) kopieren, die rechte Seite übersetzen und einen Pull
 Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas fehlt.
 
 ## Was gemessen wird
@@ -123,7 +124,7 @@ Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb),
 
 1. In Samsung Health: **Einstellungen** > **Persönliche Daten herunterladen**.
 2. Den Ordner `samsunghealth_...` vom Handy auf den PC kopieren.
-3. `py -m tiefschlaf watch C:/Users/du/Downloads/samsunghealth_...`
+3. `py -m nightfathom watch C:/Users/du/Downloads/samsunghealth_...`
 
 Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
 
@@ -162,4 +163,4 @@ Was neu ist, steht im [Changelog](CHANGELOG.md). Die Versionsnummern folgen [Sem
 neue mittlere Zahl bringt neue Funktionen, eine neue letzte Zahl nur Korrekturen. Bis Version 1.0 können sich mit der mittleren
 Zahl auch Befehle oder Dateien ändern.
 
-Tiefschlaf steht unter der [MIT-Lizenz](LICENSE).
+Nightfathom steht unter der [MIT-Lizenz](LICENSE).

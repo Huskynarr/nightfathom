@@ -6,9 +6,9 @@ from dataclasses import replace
 import matplotlib.image
 import pytest
 
-from tiefschlaf import cli, export, i18n, overview, slides, themes
-from tiefschlaf.analysis import analyze, load_result
-from tiefschlaf.settings import save
+from nightfathom import cli, export, i18n, overview, slides, themes
+from nightfathom.analysis import analyze, load_result
+from nightfathom.settings import save
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +22,7 @@ def night(recorded):
 def own_copy(recorded, night, tmp_path, monkeypatch):
     """The recorded night in a folder of its own: (settings, folder)."""
     s, folder, _messages = recorded
-    monkeypatch.setenv("TIEFSCHLAF_INI", str(tmp_path / "tiefschlaf.ini"))
+    monkeypatch.setenv("NIGHTFATHOM_INI", str(tmp_path / "nightfathom.ini"))
     monkeypatch.setattr(cli.webbrowser, "open", lambda _page: None)
     copy = tmp_path / "ssd" / folder.name
     shutil.copytree(folder, copy, ignore=shutil.ignore_patterns("presentation*", "part_*"))
@@ -132,6 +132,11 @@ def test_changed_presentation_is_kept(own_copy, night):
     export.write_presentation(folder, night, ("pptx",), say=messages.append)
     export.write_presentation(folder, night, ("pptx",), say=messages.append)
     assert messages == [] and not list(folder.glob("*-changed*"))
+    deck = Presentation(file)
+    deck.core_properties.last_modified_by = "Tiefschlaf"                    # written by us, before the new name
+    deck.save(file)
+    export.write_presentation(folder, night, ("pptx",), say=messages.append)
+    assert messages == []
     for name in ("presentation-changed.pptx", "presentation-changed-2.pptx"):
         deck = Presentation(file)
         deck.slides[0].shapes.title.text_frame.text, deck.core_properties.last_modified_by = name, "Somebody"
@@ -143,7 +148,7 @@ def test_changed_presentation_is_kept(own_copy, night):
 
 def test_new_analysis_renews_the_slides(recorded, tmp_path, monkeypatch):
     s, folder, _messages = recorded
-    monkeypatch.setenv("TIEFSCHLAF_INI", str(tmp_path / "tiefschlaf.ini"))
+    monkeypatch.setenv("NIGHTFATHOM_INI", str(tmp_path / "nightfathom.ini"))
     monkeypatch.setattr(cli.webbrowser, "open", lambda _page: None)
     copy = tmp_path / "ssd" / folder.name
     shutil.copytree(folder, copy, ignore=shutil.ignore_patterns("presentation*"))

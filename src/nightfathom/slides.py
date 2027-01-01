@@ -13,10 +13,10 @@ from pathlib import Path
 
 import numpy as np
 
-from tiefschlaf.analysis import DREAM_PERCENT, smooth
-from tiefschlaf.i18n import _, date, number, percent
-from tiefschlaf.page import hours, in_bed, moment
-from tiefschlaf.storage import runs
+from nightfathom.analysis import DREAM_PERCENT, smooth
+from nightfathom.i18n import _, date, number, percent
+from nightfathom.page import hours, in_bed, moment
+from nightfathom.storage import runs
 
 W, H, MARGIN = 1920, 1080, 128
 USUAL = (11.8, 19.2)         # breaths per minute asleep, 90% range of healthy adults (Natarajan 2021)
@@ -365,7 +365,7 @@ def _style():
 def write_pdf(slides, file: Path, color):
     import matplotlib
     from matplotlib.backends.backend_pdf import PdfPages
-    with matplotlib.rc_context(_style()), PdfPages(file, metadata={"Title": slides[0].title, "Creator": "Tiefschlaf"}) as pdf:
+    with matplotlib.rc_context(_style()), PdfPages(file, metadata={"Title": slides[0].title, "Creator": "Nightfathom"}) as pdf:
         for slide in slides:
             pdf.savefig(_figure(slide, color), facecolor=color["background"])
 
@@ -381,7 +381,7 @@ def write_png(slides, file: Path, color) -> list[Path]:
 
 
 # ------------------------------------------------------------------ PowerPoint
-AUTHOR = "Tiefschlaf"
+AUTHOR = "Nightfathom"
 FONT = "Segoe UI"                                        # part of Windows
 SCHEME = {"dk1": "ink", "lt1": "background", "dk2": "gray", "lt2": "tile", "accent1": "breath", "accent2": "restless",
           "accent3": "dream", "accent4": "calm", "accent5": "axis", "accent6": "line", "hlink": "breath", "folHlink": "dream"}
@@ -483,6 +483,6 @@ def changed_by_hand(file: Path) -> bool:
     """PowerPoint and LibreOffice note who saved a presentation last."""
     from pptx import Presentation
     try:
-        return Presentation(file).core_properties.last_modified_by != AUTHOR
+        return Presentation(file).core_properties.last_modified_by not in (AUTHOR, "Tiefschlaf")     # the old name of the project
     except Exception:                                    # damaged, or something else with this name
         return True
