@@ -36,7 +36,7 @@ def _tables(path: Path):
 
 
 def _timestamp(text: str) -> float:
-    """Samsung writes times in UTC, for example 2026-12-30 23:28:00.000, or as milliseconds."""
+    """Samsung writes times in UTC, for example 2026-03-01 22:15:00.000, or as milliseconds."""
     if text.isdigit():
         return int(text) / 1000
     pattern = "%Y-%m-%d %H:%M:%S.%f" if "." in text else "%Y-%m-%d %H:%M:%S"
