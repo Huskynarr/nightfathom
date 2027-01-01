@@ -21,6 +21,13 @@ def test_version_and_changelog_match():
     assert all(f"\n[{name}]: {release.REPOSITORY}/" in CHANGELOG for name in ("Unreleased", *versions))
 
 
+def test_what_github_asks_for(capsys):
+    release.main(["--tag"])
+    release.main(["--notes"])
+    tag, notes = capsys.readouterr().out.split("\n", 1)
+    assert tag == f"v{release.code_version()}" and notes.startswith("### ") and "## [" not in notes
+
+
 @pytest.mark.parametrize("messages, bump", [
     (["docs: typo", "chore: cleanup"], None),
     (["fix: crash without camera", "docs: typo"], "patch"),

@@ -1,10 +1,12 @@
 name: Release
 
-# Runs when a tag like v0.10.0 is pushed, see "Releases" in CONTRIBUTING.md
+# Publishes the version that is in the code, see "Publish a version" in CONTRIBUTING.md. It starts when a tag like v0.10.0 is pushed,
+# or with the button "Run workflow" on GitHub. In that case the tag is created as well.
 
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,6 +17,7 @@ jobs:
 
   release:
     needs: tests
+    if: github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -23,8 +26,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - name: Check that tag and code have the same version, and take the notes from the changelog
-        run: python scripts/release.py --notes "$GITHUB_REF_NAME" > notes.md && cat notes.md
+      - name: Take the version from the code and its notes from the changelog
+        run: |
+          TAG=$(python scripts/release.py --tag)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then
+            echo "The tag is $GITHUB_REF_NAME, but the version in the code is $TAG."
+            exit 1
+          fi
+          python scripts/release.py --notes > notes.md
+          cat notes.md
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Build the package
         run: |
           python -m pip install build
@@ -32,4 +43,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Tiefschlaf $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        run: gh release create "$TAG" dist/* --title "Tiefschlaf $TAG" --notes-file notes.md --target "$GITHUB_SHA"

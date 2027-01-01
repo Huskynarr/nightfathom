@@ -96,3 +96,6 @@ For maintainers:
    there, and makes the commit and the tag. To choose yourself, add `major`, `minor`, `patch` or a number.
 3. Push both with the command that the script prints. GitHub runs the tests once more and then publishes the version with its part
    of the changelog and the package to install.
+
+You can also push only the commit, and then press **Run workflow** under
+[Actions > Release](https://github.com/Huskynarr/tiefschlaf/actions/workflows/release.yml). GitHub then creates the tag as well.

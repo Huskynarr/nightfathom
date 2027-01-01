@@ -33,5 +33,5 @@ First version.
 - Simulated nights for trying it out and for the tests, no camera needed
 
 [Unreleased]: https://github.com/Huskynarr/tiefschlaf/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/Huskynarr/tiefschlaf/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/Huskynarr/tiefschlaf/releases/tag/v0.9.0
+[0.10.0]: https://github.com/Huskynarr/tiefschlaf/compare/4965d82...v0.10.0
+[0.9.0]: https://github.com/Huskynarr/tiefschlaf/tree/4965d82

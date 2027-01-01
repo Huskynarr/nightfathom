@@ -1,8 +1,9 @@
 """Prepare a release according to semantic versioning.
 
-    python scripts/release.py                  next version from the commits since the last tag
-    python scripts/release.py minor            or choose it: major, minor, patch, or a number like 1.0.0
-    python scripts/release.py --notes v0.10.0  only print the changelog of a version (used by GitHub)
+    python scripts/release.py          next version from the commits since the last one
+    python scripts/release.py minor    or choose it: major, minor, patch, or a number like 1.0.0
+
+With --tag it only prints the tag of the version in the code, with --notes its part of the changelog. GitHub uses both.
 
 Commits follow Conventional Commits: "feat:" makes a minor version, "fix:" and "perf:" a patch, a "!" before the colon or
 "BREAKING CHANGE" a major one. Before 1.0.0 a breaking change only raises the minor version.
@@ -66,18 +67,19 @@ def new_section(changelog: str, old: str, new: str, today: str) -> str:
 
 def main(arguments):
     changelog = CHANGELOG.read_text(encoding="utf-8")
-    if arguments[:1] == ["--notes"]:
-        version = arguments[1].lstrip("v")
-        if version != code_version():
-            raise SystemExit(f"The tag says {version}, but the code says {code_version()}.")
-        text = notes(changelog, version)
+    if arguments == ["--tag"]:
+        return print(f"v{code_version()}")
+    if arguments == ["--notes"]:
+        text = notes(changelog, code_version())
         if not text:
-            raise SystemExit(f"CHANGELOG.md has no section for {version}.")
+            raise SystemExit(f"CHANGELOG.md has no section for {code_version()}.")
         return print(text)
 
     if git("status", "--porcelain"):
         raise SystemExit("There are changes that are not committed yet.")
     old = code_version()
+    if not git("tag", "--list", f"v{old}"):
+        raise SystemExit(f"v{old} is not published yet, or its tag is missing here: git fetch --tags")
     bump = arguments[0] if arguments else bump_for(git("log", f"v{old}..HEAD", "--format=%B%x00").split("\0\n"))
     if not bump:
         raise SystemExit(f"Nothing since v{old} that needs a new version.")
@@ -88,7 +90,8 @@ def main(arguments):
     CODE.write_text(CODE.read_text(encoding="utf-8").replace(f'"{old}"', f'"{new}"'), encoding="utf-8")
     git("commit", "-am", f"chore(release): v{new}")
     git("tag", "-a", f"v{new}", "-m", f"v{new}")
-    print(f"v{old} -> v{new}. Publish it with: git push origin main v{new}")
+    print(f"v{old} -> v{new}. Publish it with: git push origin main v{new}\n"
+          f"Or push only main, and then press Run workflow on {REPOSITORY}/actions/workflows/release.yml")
 
 
 if __name__ == "__main__":
