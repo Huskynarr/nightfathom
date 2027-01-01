@@ -77,10 +77,10 @@ Put `py -m tiefschlaf` in front of every command.
 ![Four slides of one night: cover with the grid of distances, key figures, likely REM sleep, and what stood out](docs/slides.png)
 
 Every night also becomes a presentation with five slides. You find it in the overview under **Export**, together with the table of
-all nights and the doctor's summary.
+all nights and the doctor's summary, if you have made one.
 
-- **PowerPoint:** All texts can be edited, and slides you add get the same look. A presentation you have changed is never
-  overwritten, it is kept under another name. PowerPoint needs the word `export` in the line with `pip install`.
+- **PowerPoint:** The texts can be edited, the charts are pictures. Slides you add get the same look. A presentation you have
+  changed is never overwritten, it is kept under another name. PowerPoint needs the word `export` in the line with `pip install`.
 - **PDF:** The same slides for reading and sharing.
 - **Images:** `export --format png` makes one image per slide.
 - **Table:** `nights.csv` has one line per night with all key figures. It opens in Excel.

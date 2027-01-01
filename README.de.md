@@ -77,11 +77,11 @@ Vor jedem Befehl steht `py -m tiefschlaf`.
 ![Vier Folien einer Nacht: Titelbild mit dem Abstandsraster, Kennzahlen, vermuteter Traumschlaf und was auffiel](docs/slides.de.png)
 
 Aus jeder Nacht wird auch eine Präsentation mit fünf Folien. Du findest sie in der Übersicht unter **Export**, zusammen mit der
-Tabelle aller Nächte und dem Arztblatt.
+Tabelle aller Nächte und dem Arztblatt, falls du eines erstellt hast.
 
-- **PowerPoint:** Alle Texte lassen sich ändern, und Folien, die du ergänzt, sehen genauso aus. Hast du eine Präsentation geändert,
-  wird sie nie überschrieben, sondern bleibt unter anderem Namen erhalten. Für PowerPoint braucht es das Wort `export` in der Zeile
-  mit `pip install`.
+- **PowerPoint:** Die Texte lassen sich ändern, die Diagramme sind Bilder. Folien, die du ergänzt, sehen genauso aus. Hast du eine
+  Präsentation geändert, wird sie nie überschrieben, sondern bleibt unter anderem Namen erhalten. Für PowerPoint braucht es das Wort
+  `export` in der Zeile mit `pip install`.
 - **PDF:** Dieselben Folien zum Lesen und Weitergeben.
 - **Bilder:** `export --format png` macht aus jeder Folie ein Bild.
 - **Tabelle:** In `nights.csv` steht eine Zeile pro Nacht mit allen Kennzahlen. Sie öffnet sich in Excel.
