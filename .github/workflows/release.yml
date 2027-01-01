@@ -36,10 +36,11 @@ jobs:
           python scripts/release.py --notes > notes.md
           cat notes.md
           echo "TAG=$TAG" >> "$GITHUB_ENV"
-      - name: Build the package
+      - name: Build the package and the zip for the download button
         run: |
           python -m pip install build
           python -m build
+          git archive --format=zip --prefix=nightfathom/ -o dist/nightfathom.zip HEAD
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

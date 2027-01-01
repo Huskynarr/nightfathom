@@ -3,6 +3,14 @@
 [English](README.md) | **Deutsch**
 
 [![Tests](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml/badge.svg)](https://github.com/Huskynarr/nightfathom/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/Huskynarr/nightfathom?sort=semver&label=release)](https://github.com/Huskynarr/nightfathom/releases/latest)
+[![ZIP herunterladen](https://img.shields.io/badge/download-ZIP-blue.svg)](https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip)
+[![Python 3.9 bis 3.14](https://img.shields.io/badge/Python-3.9%20%E2%80%93%203.14-blue.svg)](https://www.python.org/downloads/)
+[![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg)](#installieren)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Pull Requests willkommen](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Betreut von @Huskynarr](https://img.shields.io/badge/maintainer-%40Huskynarr-blue.svg)](https://github.com/Huskynarr)
+[![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4.svg)](https://github.com/sponsors/Huskynarr)
 
 Nightfathom macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
 vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
@@ -34,7 +42,7 @@ einem Bild übrig bleibt.
 ## Installieren
 
 Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss, Windows 10 oder 11 und Python 3.9 bis 3.14.
-Lade die [neueste Version](https://github.com/Huskynarr/nightfathom/releases/latest) herunter (**Source code (zip)**), entpacke sie
+Lade [nightfathom.zip](https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip) herunter, entpacke die Datei
 und öffne dort eine Eingabeaufforderung:
 
 ```
