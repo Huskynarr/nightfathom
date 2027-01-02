@@ -1,0 +1,119 @@
+"""The main window: pages on the left, the chosen one on the right."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+
+from PySide6.QtCore import QLibraryInfo, QLocale, QSize, Qt, QThread, QTranslator
+from PySide6.QtGui import QPalette
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QMainWindow, QMessageBox, QProgressBar, QStackedWidget, QWidget)
+
+from nightfathom import __version__, i18n, themes
+from nightfathom.analysis import analyzed_nights
+from nightfathom.i18n import _
+from nightfathom.settings import load, save
+from nightfathom.ui.tonight import Tonight
+from nightfathom.ui.tools import Commands
+
+
+class Window(QMainWindow):
+    def __init__(self, app):
+        super().__init__()
+        self._app, self._style, self._translator = app, app.style().objectName(), QTranslator(self)
+        self.s = load()
+        self.commands = Commands(self)
+        self.commands.busy.connect(self._show_busy)
+        self.commands.problem.connect(self.problem)
+        self._busy_text, self._busy_bar = QLabel(), QProgressBar(maximum=0, minimum=0, textVisible=False)
+        self._busy_bar.setFixedWidth(120)
+        self._version = QLabel()
+        for widget in (self._busy_bar, self._busy_text):
+            self.statusBar().addWidget(widget)
+        self.statusBar().addPermanentWidget(self._version)
+        self.setWindowTitle("Nightfathom")
+        self.resize(1080, 760)
+        self._build()
+
+    def _build(self, page="tonight"):
+        """Everything with words in it. Called again when the language changes."""
+        i18n.use(self.s.language)
+        themes.use(self.s.theme)
+        self._use_theme()
+        self._app.removeTranslator(self._translator)     # words in the dialogs of Qt, for example "Cancel"
+        if self._translator.load(QLocale(i18n.language()), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+            self._app.installTranslator(self._translator)
+        self._version.setText(_("Nightfathom {version}, not a medical device", version=__version__))
+        self._show_busy("")
+
+        self.pages = {"tonight": (_("Tonight"), Tonight(self))}
+        self.navigation, self._stack = QListWidget(), QStackedWidget()
+        self.navigation.setAccessibleName(_("Pages"))
+        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        for name, widget in self.pages.values():
+            self.navigation.addItem(name)
+            self._stack.addWidget(widget)
+        height = round(2.4 * self.fontMetrics().height())
+        for row in range(self.navigation.count()):
+            self.navigation.item(row).setSizeHint(QSize(0, height))
+        self.navigation.setFixedWidth(self.navigation.sizeHintForColumn(0) + 40 if self.navigation.sizeHintForColumn(0) > 130 else 170)
+        self.navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
+        center = QWidget()
+        row = QHBoxLayout(center)
+        row.addWidget(self.navigation)
+        row.addWidget(self._stack, 1)
+        self.setCentralWidget(center)
+        self.open_page(page)
+        self.nights_changed()
+
+    def _use_theme(self):
+        """Follow the system, unless the settings say something else."""
+        name, scheme = themes.chosen(), Qt.ColorScheme
+        self._app.setStyle(self._style)
+        self._app.setPalette(QPalette())
+        self._app.styleHints().setColorScheme(scheme.Dark if name.endswith("dark") else scheme.Light if name.endswith("light") else scheme.Unknown)
+        is_dark = self._app.palette().window().color().lightness() < 128
+        if name.startswith("contrast") or (name != "auto" and is_dark != name.endswith("dark")):       # the system cannot do it
+            self._app.setStyle("Fusion")                 # the only one that takes every color
+            palette = QPalette()
+            color, role = themes.THEMES[name], QPalette.ColorRole
+            for roles, key in (((role.Window, role.Base, role.AlternateBase, role.Button, role.ToolTipBase, role.HighlightedText), "background"),
+                               ((role.WindowText, role.Text, role.ButtonText, role.ToolTipText, role.PlaceholderText, role.BrightText), "ink"),
+                               ((role.Mid, role.Dark, role.Light, role.Midlight), "line"), ((role.Highlight, role.Link, role.Accent), "breath")):
+                for one in roles:
+                    palette.setColor(one, color[key])
+            self._app.setPalette(palette)
+
+    # -------------------------------------------------------------- used by the pages
+    def open_page(self, name):
+        self.navigation.setCurrentRow(list(self.pages).index(name))
+
+    def change(self, **new):
+        """Save settings and tell the pages."""
+        before, self.s = self.s, replace(load(), **new)
+        save(self.s)
+        if (before.language, before.theme) != (self.s.language, self.s.theme):
+            self._build(list(self.pages)[self._stack.currentIndex()])
+            return
+        for _name, page in self.pages.values():
+            page.settings_changed()
+        if (before.folder, before.fallback) != (self.s.folder, self.s.fallback):
+            self.nights_changed()
+
+    def nights_changed(self):
+        nights = analyzed_nights(self.s)
+        for _name, page in self.pages.values():
+            page.nights_changed(nights)
+
+    def problem(self, text):
+        QMessageBox.warning(self, "Nightfathom", text[-1500:])
+
+    def _show_busy(self, text):
+        self._busy_text.setText(text)
+        self._busy_bar.setVisible(bool(text))
+
+    def closeEvent(self, event):
+        self.commands.stop()
+        for thread in self.findChildren(QThread):
+            thread.requestInterruption()
+            thread.wait(5000)
+        super().closeEvent(event)

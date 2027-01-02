@@ -13,7 +13,7 @@ from nightfathom import i18n
 
 def texts_in_code():
     found = set()
-    for file in Path(i18n.__file__).parent.glob("*.py"):
+    for file in Path(i18n.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_":
                 found.add(node.args[0].value)

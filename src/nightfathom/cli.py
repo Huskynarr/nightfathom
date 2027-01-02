@@ -1,4 +1,4 @@
-"""Commands: nightfathom setup | preview | schedule | night | status | stop | record | analyze | overview | export | watch | doctor | demo"""
+"""Commands: nightfathom setup | preview | schedule | night | status | stop | record | analyze | overview | export | watch | doctor | demo | ui"""
 
 from __future__ import annotations
 
@@ -202,6 +202,7 @@ def _main(arguments):
     c.add_argument("path", type=Path, nargs="?", help=_("folder or zip file (default: the folder from the settings)"))
     c = commands.add_parser("doctor", help=_("printable summary of recent nights for your doctor"))
     c.add_argument("--nights", type=int, default=3)
+    commands.add_parser("ui", help=_("open the window"))
     commands.add_parser("udev", help=_("Linux: print the rule that gives you access to the Kinect"))
     c = commands.add_parser("demo", help=_("try it without a camera: simulated nights"))
     c.add_argument("--nights", type=int, default=3)
@@ -289,6 +290,9 @@ def _main(arguments):
         if a.command == "doctor":
             print(_("Print it in the browser with Ctrl+P, or save it as a PDF."))
         _open(file)
+    elif a.command == "ui":
+        from nightfathom import ui
+        ui.main()
     elif a.command == "udev":
         from nightfathom.kinect_linux import UDEV_RULE
         print(UDEV_RULE, end="")
