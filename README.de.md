@@ -8,6 +8,7 @@
 [![Python 3.9 bis 3.14](https://img.shields.io/badge/Python-3.9%20%E2%80%93%203.14-blue.svg)](https://www.python.org/downloads/)
 [![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg)](#windows-10-und-11)
 [![Debian, Ubuntu](https://img.shields.io/badge/Linux-Debian%20%7C%20Ubuntu-e95420.svg)](#debian-und-ubuntu)
+[![Oberfläche: GNOME, KDE Plasma](https://img.shields.io/badge/Desktop-GNOME%20%7C%20KDE%20Plasma-4a86cf.svg)](#das-fenster)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Pull Requests willkommen](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Betreut von @Huskynarr](https://img.shields.io/badge/maintainer-%40Huskynarr-blue.svg)](https://github.com/Huskynarr)
@@ -15,7 +16,8 @@
 
 Nightfathom macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
 vermuteten Traumschlaf, ganz ohne Kontakt. Nachts speichert es keine Kamerabilder. Das Programm merkt selbst, wann jemand im Bett
-liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als PowerPoint-Präsentation.
+liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als PowerPoint-Präsentation. Bedienen kannst du es in
+einem Fenster oder im Terminal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/overview.de-dark.png">
@@ -49,17 +51,11 @@ Du brauchst eine Azure Kinect DK mit Netzteil an einem USB-3-Anschluss und Pytho
 Öffne PowerShell oder die Eingabeaufforderung und führe diese Zeilen nacheinander aus:
 
 ```
-py -m pip install "nightfathom[camera,export] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
-py -m nightfathom setup --folder D:/Schlaf
-py -m nightfathom preview 60
-py -m nightfathom schedule 22:30
+py -m pip install "nightfathom[all] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
+py -m nightfathom menu
 ```
 
-- `setup` legt fest, wo die Nächte landen. Weitere Einstellungen stehen in `nightfathom.ini` in deinem Benutzerordner.
-- `preview 60` zeigt das Tiefenbild und gibt dir 60 Sekunden, dich hinzulegen. Gut ist: Oberkörper in der Bildmitte,
-  1 bis 2 m Abstand, Blick schräg von oben, nichts im Weg. Vom Fußende oder von der Seite geht beides.
-- `schedule 22:30` startet jeden Abend um 22:30 Uhr im Hintergrund. Du musst angemeldet sein, der Bildschirm darf aus sein. Der
-  Computer bleibt wach, bis die Nacht ausgewertet ist. Wieder abschalten: `schedule --off`.
+Danach steht Nightfathom im Startmenü. Weiter geht es mit dem [ersten Abend](#der-erste-abend).
 
 Ist auch Python 3.15 oder neuer installiert, schreib `py -3.14` statt `py`, denn das Kamera-Paket unterstützt das noch nicht.
 
@@ -67,9 +63,12 @@ Ist auch Python 3.15 oder neuer installiert, schreib `py -3.14` statt `py`, denn
 
 ```
 sudo apt install pipx
-pipx install "nightfathom[export] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
+pipx install "nightfathom[all] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
 pipx ensurepath
 ```
+
+Öffne ein neues Terminal und führe `nightfathom menu` aus. GNOME und KDE zeigen Nightfathom dann bei deinen Apps. Läuft deine
+Oberfläche mit X11 statt Wayland, braucht das Fenster noch `sudo apt install libxcb-cursor0`.
 
 Für die Kinect braucht es noch die Bibliothek von Microsoft und die Erlaubnis, die Kamera zu benutzen:
 
@@ -79,24 +78,62 @@ sudo apt install ./libk4a1.4_1.4.1_amd64.deb
 nightfathom udev | sudo tee /etc/udev/rules.d/70-azure-kinect.rules
 ```
 
-Danach die Kamera neu einstecken und ein neues Terminal öffnen. Alle Befehle sind die gleichen wie in Windows, nur ohne `py -m`,
-zum Beispiel `nightfathom schedule 22:30`. Der automatische Start ist ein systemd-Timer deines Benutzers und braucht keine Root-Rechte.
+Danach die Kamera neu einstecken.
+
+### Der erste Abend
+
+1. Unter **Einstellungen** wählst du den Ordner für die Nächte, zum Beispiel auf einer externen SSD.
+2. Unter **Kamera** richtest du die Kamera aus. Gut ist: Oberkörper in der Bildmitte, 1 bis 2 m Abstand, Blick schräg von oben, nichts
+   im Weg. Vom Fußende oder von der Seite geht beides. **Testbild in 60 s** gibt dir Zeit zum Hinlegen, und ein Ton sagt dir, wann das
+   Bild entsteht.
+3. Unter **Heute Nacht** schaltest du **Jeden Abend um 22:30** ein. Du musst angemeldet sein, der Bildschirm darf aus sein. Der Computer
+   bleibt wach, bis die Nacht ausgewertet ist. Oder du drückst **Nacht starten**, wenn du ins Bett gehst.
 
 ![Skizze: Die Kamera steht am Fußende und schaut aus 1 bis 2 m schräg von oben auf den Oberkörper](docs/setup.de.svg)
 
-Ohne Kamera ausprobieren: das Wort `camera` weglassen und danach `demo` ausführen (rechnet einige Minuten).
+Dasselbe im Terminal, ganz ohne Fenster:
+
+```
+py -m nightfathom setup --folder D:/Schlaf
+py -m nightfathom preview 60
+py -m nightfathom schedule 22:30
+```
+
+**Ohne Kamera ausprobieren:** `demo` macht simulierte Nächte und rechnet dafür einige Minuten.
+
+**Weniger installieren:** `all` steht für `camera` (die Kinect in Windows), `export` (PowerPoint) und `gui` (das Fenster, rund 85 MB).
+Brauchst du nur einen Teil davon, schreib zum Beispiel `nightfathom[camera,export]`.
 
 **Aktualisieren:** Die Zeile mit `pip install` noch einmal ausführen, bei pipx mit `--force`. Nächte und Einstellungen bleiben, wie
 sie sind.
 
+## Das Fenster
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/window.de-dark.png">
+  <img alt="Das Fenster: Nacht starten, automatischer Start jeden Abend, Kennzahlen und Verlauf der letzten Nacht, Meldungen" src="docs/window.de.png">
+</picture>
+
+- **Heute Nacht:** starten und beenden, automatischer Start, die letzte Nacht und was gerade passiert. Das Fenster kannst du schließen,
+  die Nacht läuft weiter.
+- **Nächte:** jede Nacht mit ihrem Bericht. Öffnen oder exportieren als PowerPoint, PDF, Bilder oder Tabelle.
+- **Kamera:** das Tiefenbild live. Zieh mit der Maus über das Bett, falls sich daneben etwas bewegt, zum Beispiel ein Ventilator oder
+  ein Haustier.
+- **Einstellungen:** Ordner, Ende der Nacht, Uhr, Sprache und Farben.
+
+Es sieht so aus, wie Windows, GNOME oder KDE eingestellt sind, und alles darin gibt es auch als Befehl im Terminal.
+
 ## Befehle
 
-Stehst du um 4:30 Uhr auf und kehrst nicht ins Bett zurück, endet die Nacht mit den Voreinstellungen gegen 5:02 Uhr.
-Nach einer Kameralücke von mehr als drei Sekunden beginnt die Erkennung mit frischen Messwerten.
-Eine pausierte Aufnahme wartet zwei zusätzliche Minuten auf die Rückkehr ins Bett. Bestehende Aufgaben verwenden die alte Startprüfung, bis du `schedule` erneut mit der gewünschten Uhrzeit ausführst. Aufnahmen mit Zeitvorgabe können über Mittag hinauslaufen.
+Vor jedem Befehl steht in Windows `py -m nightfathom` und in Linux `nightfathom`. Sie funktionieren in PowerShell, in der
+Eingabeaufforderung und in jeder Linux-Shell.
 
 | Befehl | Was er tut |
 | --- | --- |
+| `ui` | Das Fenster öffnen. |
+| `menu` | Das Fenster ins Startmenü oder zu den Apps bringen, mit `--off` wieder entfernen. |
+| `setup --folder D:/Schlaf` | Festlegen, wo die Nächte landen. Weitere Einstellungen stehen in `nightfathom.ini` in deinem Benutzerordner. |
+| `preview 60` | Das Tiefenbild zeigen und nach 60 Sekunden ein Testbild machen. |
 | `night` | Auf Atmung warten, aufnehmen, morgens auswerten. Das startet auch die Planung. |
 | `status` | Was gerade läuft, wann die nächste Nacht startet und wie die letzte war. |
 | `stop` | Die laufende Nacht sofort beenden und auswerten, auch wenn sie im Hintergrund läuft. |
@@ -106,9 +143,11 @@ Eine pausierte Aufnahme wartet zwei zusätzliche Minuten auf die Rückkehr ins B
 | `export` | Die letzte Nacht als PowerPoint und PDF, dazu alle Nächte als Tabelle. Mit `--all` für jede Nacht. |
 | `doctor` | Druckfertige Zusammenfassung der letzten 3 Nächte für den Arzt, mit `--nights 7` auch mehr. |
 | `watch ORDNER` | Schlafphasen aus einem Samsung-Health-Export übernehmen und vergleichen. |
-| `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. |
+| `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. In Windows ist das eine Aufgabe, in Linux ein systemd-Timer. |
 
-Vor jedem Befehl steht in Windows `py -m nightfathom` und in Linux `nightfathom`.
+Stehst du um 4:30 Uhr auf und kehrst nicht ins Bett zurück, endet die Nacht mit den Voreinstellungen gegen 5:02 Uhr.
+Nach einer Kameralücke von mehr als drei Sekunden beginnt die Erkennung mit frischen Messwerten.
+Eine pausierte Aufnahme wartet zwei zusätzliche Minuten auf die Rückkehr ins Bett. Bestehende Aufgaben verwenden die alte Startprüfung, bis du `schedule` erneut mit der gewünschten Uhrzeit ausführst. Aufnahmen mit Zeitvorgabe können über Mittag hinauslaufen.
 
 Bei `setup` werden relative Ordnernamen als vollständige Pfade gespeichert. Für `--minutes`, `--nights` und
 `empty_minutes` sind positive Zahlen nötig. Die Wartezeit für das Testbild darf null sein.
@@ -122,8 +161,7 @@ Aus jeder Nacht wird auch eine Präsentation mit fünf Folien. Du findest sie in
 Tabelle aller Nächte und dem Arztblatt, falls du eines erstellt hast.
 
 - **PowerPoint:** Die Texte lassen sich ändern, die Diagramme sind Bilder. Folien, die du ergänzt, sehen genauso aus. Hast du eine
-  Präsentation geändert, wird sie nie überschrieben, sondern bleibt unter anderem Namen erhalten. Für PowerPoint braucht es das Wort
-  `export` in der Zeile mit `pip install`.
+  Präsentation geändert, wird sie nie überschrieben, sondern bleibt unter anderem Namen erhalten.
 - **PDF:** Dieselben Folien zum Lesen und Weitergeben.
 - **Bilder:** `export --format png` macht aus jeder Folie ein Bild.
 - **Tabelle:** In `nights.csv` steht eine Zeile pro Nacht mit allen Kennzahlen. Sie öffnet sich in Excel.
@@ -160,12 +198,13 @@ Aufnahmen mit derselben Startsekunde und weitere Demoläufe bekommen getrennte O
 
 ## Sprachen und Aussehen
 
-Meldungen, Berichte, Übersicht und Arztblatt gibt es auf Deutsch und Englisch. Nightfathom richtet sich nach der Sprache
-deines Systems. Mit `setup --language en` stellst du sie von Hand ein.
+Alles gibt es auf Deutsch und Englisch. Nightfathom richtet sich nach der Sprache deines Systems.
 
-Berichte und Übersicht gibt es hell, dunkel und zweimal mit hohem Kontrast. Auch das richtet sich nach Windows, GNOME oder
-KDE, samt hohem Kontrast. Umschalten kannst du oben rechts in der Übersicht, oder für alles mit `setup --theme contrast-dark`
-(`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). Das Arztblatt bleibt hell, weil es für Papier gedacht ist.
+Fenster, Berichte und Übersicht gibt es hell, dunkel und zweimal mit hohem Kontrast. Auch das richtet sich nach Windows, GNOME oder
+KDE, samt hohem Kontrast. Das Arztblatt bleibt hell, weil es für Papier gedacht ist.
+
+Von Hand wählst du unter **Einstellungen** > **Darstellung** im Fenster, oder mit `setup --language en --theme contrast-dark` (`auto`,
+`light`, `dark`, `contrast-light`, `contrast-dark`). Die Übersicht lässt sich auch oben rechts umschalten.
 
 Eine Sprache ergänzen: [`locales/de.json`](src/nightfathom/locales/de.json) kopieren, die rechte Seite übersetzen und einen Pull
 Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas fehlt.
@@ -190,14 +229,16 @@ nur die Messwerte im erkannten Zeitraum. Mit `analyze` kannst du ältere Ergebni
 Für die Summen zählen nur Bewegungen während der Zeit im Bett. Das Arztblatt zeigt kurze Zuckungen pro Stunde im Bett. Bei mehreren Nächten überspringen Auswertung und Export zu kurze Aufnahmen und melden den Fehler am Ende.
 Das Arztblatt zeigt bis zu drei Nächte je Tabelle. Auf schmalen Bildschirmen kannst du jede Tabelle seitlich verschieben.
 
-Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein:
-`setup --area 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft dabei.
+Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein, im Fenster unter
+**Kamera** oder mit `setup --area 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft
+dabei.
 
 ## Mit der Samsung-Uhr vergleichen
 
 1. In Samsung Health: **Einstellungen** > **Persönliche Daten herunterladen**.
 2. Den Ordner `samsunghealth_...` vom Handy auf den PC kopieren.
-3. `py -m nightfathom watch C:/Users/du/Downloads/samsunghealth_...`
+3. Diesen Ordner im Fenster unter **Einstellungen** > **Samsung-Uhr** wählen und **Jetzt einlesen** drücken, oder
+   `py -m nightfathom watch C:/Users/du/Downloads/samsunghealth_...` ausführen.
 
 Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
 
@@ -213,7 +254,8 @@ Ist eine ZIP-Datei in einem Ordner beschädigt, bleiben die übrigen Exporte les
 - Ausgelegt ist es für eine Person. Zu zweit im Bild ist nicht klar, wessen Atem gezählt wird.
 - **Stand der Prüfung:** Die Auswertung ist an zwei echten Nächten einer Person und an simulierten Nächten geprüft,
   der automatische Ablauf bisher nur in der Simulation. In Linux lief alles nur mit einer simulierten Kamera, nicht mit einer
-  echten Kinect.
+  echten Kinect. Nach jeder Änderung probieren Tests die Befehle in PowerShell 5.1 und 7, Debian und Ubuntu aus, und das Fenster in
+  Windows, GNOME, KDE Plasma und X11.
 
 ## Datenschutz
 
@@ -221,8 +263,8 @@ Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Nachts wird das Tiefenbil
 dann verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte, Präsentationen und Uhr-Exporte stehen in der
 `.gitignore`, und ein Test schlägt an, falls sie trotzdem im Repository landen.
 
-Der separate Befehl `preview` speichert ein Tiefenbild als `depth.png` im Aufnahmeordner. Die nächste Vorschau
-ersetzt es. Nach dem Ausrichten der Kamera kannst du die Datei löschen.
+Der Befehl `preview` und die Testbildfunktion im Fenster speichern ein Tiefenbild als `depth.png` im Aufnahmeordner.
+Das nächste Testbild ersetzt es. Nach dem Ausrichten der Kamera kannst du die Datei löschen.
 
 ## Mitmachen
 

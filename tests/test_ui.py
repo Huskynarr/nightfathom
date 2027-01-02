@@ -171,7 +171,7 @@ def test_the_night_goes_on_without_the_window(start, tmp_path, monkeypatch):
 
 
 def test_the_night_cannot_start(start, tmp_path, monkeypatch):
-    """Nobody has a camera here. The reason must not hide in the log."""
+    """A package is missing, for example. The reason must not hide in the log."""
     problems = []
     window = start()
     monkeypatch.setattr(Window, "problem", lambda _self, text: problems.append(text))
@@ -180,11 +180,14 @@ def test_the_night_cannot_start(start, tmp_path, monkeypatch):
     (tmp_path / "ssd").mkdir(exist_ok=True)
     (tmp_path / "ssd" / "nightfathom.log").write_text("2026-01-14 22:30:00  An old message\n", encoding="utf-8")
     monkeypatch.setattr("nightfathom.ui.tonight.start_night", lambda command: tools.subprocess.Popen(
-        [sys.executable, "-c", "from nightfathom import cli, status; import pathlib, sys; "
-         f"status.FILE = pathlib.Path({str(status.FILE)!r}); cli.main(['night'])"]))
+        [sys.executable, "-c", "import pathlib; from nightfathom import cli, night, status; from nightfathom.camera import PackageMissing; "
+         f"status.FILE = pathlib.Path({str(status.FILE)!r})\n"
+         "def new_camera(): raise PackageMissing('The package is missing. Install it with:\\npip install camera')\n"
+         "night.new_camera = new_camera; cli.main(['night'])"]))
     click(page.start)
     wait(lambda: problems, what="the reason")
-    assert "Kinect" in problems[0] and "An old message" not in problems[0] and page.start.isVisible()
+    assert len(problems) == 1 and page.start.isVisible()
+    assert problems[0].splitlines() == ["The package is missing. Install it with:", "pip install camera"]
 
     monkeypatch.setattr("nightfathom.ui.tonight.start_night", lambda command: tools.subprocess.Popen([sys.executable, "-c", "exit(3)"]))
     click(page.start)
@@ -280,7 +283,7 @@ def test_camera(start, monkeypatch, tmp_path):
     page.seconds.setValue(2)
     click(page.shoot)
     wait(lambda: page.view.words in ("1", "2"), 5)
-    wait(lambda: (tmp_path / "ssd" / "depth.png").exists() and len(beeps) == 2, 10)
+    wait(lambda: (tmp_path / "ssd" / "depth.png").exists() and len(beeps) == 2, what="the test image")
     assert page.view._image and not page._thread and page.power.text() == "Start the camera" and page.view.words == ""
 
 

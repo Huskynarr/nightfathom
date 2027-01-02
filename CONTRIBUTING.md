@@ -26,11 +26,15 @@ py -m pip install -e ".[test]"
 py -m pytest
 ```
 
-On Linux and macOS use `python3` instead of `py`. The tests take about two minutes.
+On Linux and macOS use `python3` instead of `py`. The tests take about four minutes. The window is tested without showing it. To watch the
+tests click, set the variable `NIGHTFATHOM_UI` to `windows`, `wayland` or `xcb`.
 
 To try a command without a camera, set the variable `NIGHTFATHOM_CAMERA`. With `simulated` every command plays a short night in time
 lapse, with `live` somebody lies in the bed in real time. `tests/cli` uses this to try the installed program in PowerShell
 (`smoke.ps1`) and in Debian or Ubuntu (`smoke.sh`).
+
+`tests/desktop` opens the window on a whole desktop: `windows.ps1` from the start menu of Windows, `linux.sh` in GNOME, KDE Plasma or X11
+without a screen. GitHub runs all of them and attaches pictures to every run, so you can see what a change looks like elsewhere.
 
 ## Where things are
 
@@ -43,7 +47,8 @@ lapse, with `live` somebody lies in the bed in real time. `tests/cli` uses this 
 | `overview.py`, `doctor.py`, `page.py` | The HTML pages |
 | `slides.py`, `export.py` | The slides of a night as PowerPoint, PDF and images, and the table of all nights |
 | `watch.py` | Import and compare the sleep stages of a watch |
-| `cli.py`, `settings.py`, `schedule.py` | Commands, settings file, Windows Task Scheduler |
+| `cli.py`, `settings.py`, `schedule.py` | Commands, settings file, automatic start with the Task Scheduler or systemd |
+| `ui/`, `desktop.py` | The window, one file per page, and its entry in the start menu. It runs the same commands as the terminal. |
 | `i18n.py`, `locales/`, `themes.py` | Languages and colors |
 
 To support another camera, write a class with the same five methods that returns the 40 × 36 grid. Nothing else needs to change.
@@ -52,7 +57,8 @@ To support another camera, write a class with the same five methods that returns
 
 1. Copy `src/nightfathom/locales/de.json` to your language code, for example `fr.json`.
 2. Translate the right-hand side of every line. Leave everything in curly brackets as it is.
-3. Adjust `formats` at the top: decimal sign, percent, CSV separator, dates, names of weekdays and months.
+3. Adjust `name` and `formats` at the top: what the language calls itself, decimal sign, percent, CSV separator, dates, names of weekdays
+   and months.
 4. Look at the result with `py -m nightfathom setup --language fr` and `py -m nightfathom demo --nights 1`.
 
 `py -m pytest tests/test_languages.py` tells you what is missing.
@@ -60,10 +66,10 @@ To support another camera, write a class with the same five methods that returns
 ## Rules for code
 
 - Every text a person can see goes through `_("English text")` and into every file in `locales/`.
-- Colors come from `themes.py` only. A test checks that text and marks stay readable in every theme.
+- Colors come from `themes.py` only, and in the window from the system. Tests check that text and marks stay readable in every theme.
 - New measurements need a test with a simulated night whose true values are known.
 - Only NumPy and Matplotlib as dependencies, and no internet access at run time. That is a promise to the users. The packages for
-  the camera and for PowerPoint are optional, everything else has to work without them.
+  the camera, for PowerPoint and for the window (Qt) are optional, everything else has to work without them.
 - Code, comments and commit messages are in English.
 
 ## Commits and versions
