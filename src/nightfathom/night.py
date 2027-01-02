@@ -17,7 +17,7 @@ from nightfathom.breathing import MIN_QUALITY, SURE_QUALITY, WINDOW, breathing_q
 from nightfathom.camera import FIELD_OF_VIEW, FPS, GRID, CameraError, new_camera
 from nightfathom.i18n import _
 from nightfathom.settings import Settings, target_folder
-from nightfathom.storage import Writer
+from nightfathom.storage import BufferFull, Writer
 
 CHECK_S = 30                 # how often to check whether someone breathes
 LEAD_S = 15 * 60             # this much of the time before is saved as well (lying down, first restlessness)
@@ -46,12 +46,16 @@ class Watcher:
 
     def __init__(self, s: Settings, start: float):
         self.state = "waiting"
+        self._paused = False
         self.lead = deque(maxlen=LEAD_S * FPS)
         self.latest_end = next_time(start, s.latest_end)
-        span = (s.latest_end.hour - s.earliest_end.hour) * 60 + s.latest_end.minute - s.earliest_end.minute
-        self.earliest_end = self.latest_end - (span % (24 * 60)) * 60
+        day = datetime.fromtimestamp(self.latest_end).date()
+        if s.earliest_end > s.latest_end:
+            day -= timedelta(days=1)
+        self.earliest_end = datetime.combine(day, s.earliest_end).timestamp()
         self._empty_s = s.empty_minutes * 60
         self._allowed = allowed_tiles(s.area)
+        self._last_frame = None
         self._window = deque(maxlen=WINDOW * FPS)
         self._qualities = deque(maxlen=5)
         self._last_seen = self._next_check = start
@@ -60,6 +64,13 @@ class Watcher:
         """Takes a grid. Returns "start", "pause" (bed empty, night not over yet), "done" or nothing."""
         if when >= self.latest_end:
             return "done"
+        if self._last_frame is not None and when - self._last_frame > 3:
+            if self.state == "recording":
+                self._last_seen += when - self._last_frame  # Keep the observed empty time, exclude the dropout.
+            self.lead.clear()
+            self._window.clear()
+            self._qualities.clear()
+        self._last_frame = when
         self._window.append(grid)
         if self.state == "waiting":
             self.lead.append((when, grid))
@@ -73,13 +84,19 @@ class Watcher:
         if self.state == "waiting":
             if hits >= 3:                                # single hits can be chance
                 self.state, self._last_seen = "recording", when
+                self._paused = False
                 return "start"
+            # Allow a full window and two more checks for someone returning just before the cutoff.
+            if (self._paused and when >= self.earliest_end + WINDOW + 2 * CHECK_S
+                    and len(self._qualities) >= 3 and not hits):
+                return "done"
         elif self._qualities[-1] >= SURE_QUALITY or hits >= 2:
             self._last_seen = when
         elif when - self._last_seen >= self._empty_s:
             if when >= self.earliest_end:
                 return "done"
             self.state = "waiting"
+            self._paused = True
             self.lead.clear()
             self._qualities.clear()
             return "pause"
@@ -150,7 +167,9 @@ def record_night(s: Settings, camera=None, say=print, at_once=False, minutes=Non
 def _record(s, camera, say, at_once, minutes):
     start = camera.now()
     watcher = Watcher(s, start)
-    end = min(watcher.latest_end, start + minutes * 60) if minutes else watcher.latest_end
+    end = start + minutes * 60 if minutes is not None else watcher.latest_end
+    if not at_once:
+        end = min(end, watcher.latest_end)
     writer, is_open, last_error, next_note = None, False, None, 0.0
     if STOP_FILE.exists():                               # left over from yesterday
         STOP_FILE.unlink()
@@ -178,7 +197,7 @@ def _record(s, camera, say, at_once, minutes):
                     last_error = str(error)
                 camera.close()
                 is_open = False
-                camera.sleep(5 if writer else 60)
+                camera.sleep(min(5 if writer else 60, max(0, end - camera.now())))
                 continue
             if grid is None:
                 continue
@@ -192,7 +211,7 @@ def _record(s, camera, say, at_once, minutes):
                 since = watcher.lead[0][0]
                 writer = writer or Writer(target_folder(s, say), s.fallback, since, say)
                 for pair in watcher.lead:
-                    writer.add(*pair)
+                    writer.add(*pair, lead=True)
                 watcher.lead.clear()
                 say(_("Someone is in bed, recording since {time}: {folder}", time=f"{datetime.fromtimestamp(since):%H:%M}",
                       folder=writer.folder))
@@ -203,6 +222,8 @@ def _record(s, camera, say, at_once, minutes):
                 say(_("The bed has been empty for {minutes} minutes, waiting", minutes=s.empty_minutes))
             elif event == "done":
                 break
+    except BufferFull:
+        say(_("Recording stopped after 15 minutes of unsaved frames. Check free disk space."))
     except KeyboardInterrupt:
         say(_("Stopped by hand"))
     finally:

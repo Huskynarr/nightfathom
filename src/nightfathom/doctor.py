@@ -7,7 +7,7 @@ from pathlib import Path
 
 from nightfathom.analysis import analyzed_nights
 from nightfathom.i18n import _, date, evening, language, number
-from nightfathom.page import NBSP, evening_of, hours, in_bed, moment, nights, rectangle
+from nightfathom.page import NBSP, bed_clock, evening_of, hours, in_bed, moment, nights, rectangle
 from nightfathom.settings import Settings, target_folder
 from nightfathom.themes import css
 
@@ -20,6 +20,14 @@ body{margin:0 auto;max-width:180mm;padding:8mm 0;background:#fff;color:var(--ink
 h1{font-size:20pt;margin:0}h2{font-size:13pt;margin:7mm 0 2mm;break-after:avoid}p{margin:0 0 2mm}
 .sub{color:var(--gray);margin-bottom:5mm}
 table{border-collapse:collapse;width:100%}
+.measurements{margin-bottom:3mm}
+tr{break-inside:avoid}
+@media screen{
+  .measurements{overflow-x:auto}
+  .measurements:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+  .form td:first-child{max-width:60vw}
+}
+@media print{.measurements{break-inside:avoid}}
 th,td{border:.3mm solid #cfd3d8;padding:1.6mm 2.4mm;text-align:left;vertical-align:top}
 th{background:#f3f4f6;font-weight:600}
 .form td:first-child{width:62mm}.form td{height:9mm}
@@ -78,7 +86,6 @@ def _course(r) -> str:
 
 def page(results: list[dict]) -> str:
     """results: oldest first."""
-    cells = lambda pick, tag="td": "".join(f"<{tag}>{pick(r)}</{tag}>" for r in results)
     with_watch = any(r["watch"] for r in results)
     fixed = lambda text: text.replace(" ", NBSP)
 
@@ -93,19 +100,28 @@ def page(results: list[dict]) -> str:
     rest = _link("https://www.lung.org/blog/respiratory-rate-vital-signs", _range(12, 20))
     asleep = _link("https://pmc.ncbi.nlm.nih.gov/articles/PMC8443549/", _range(number(11.8), number(19.2)))
     rows = [
-        (_("Time in bed"), lambda r: f"{fixed(_range(*(f'{t:%H:%M}' for t in in_bed(r))))}<br>{hours(r['in_bed_min'])}", ""),
+        (_("Time in bed"), lambda r: f"{fixed(_range(*(f'{t:%H:%M}' for t in bed_clock(r))))}<br>{hours(r['in_bed_min'])}", ""),
         (_("Breaths per minute: median (middle 80% of the values)"),
          lambda r: f"{number(r['breathing']['median'])}<br>({fixed(_range(number(r['breathing']['p10']), number(r['breathing']['p90'])))})",
          _("At rest {rest}, asleep {asleep} (90% range in healthy people)", rest=rest, asleep=asleep)),
         (_("No visible breathing movement for 10 s or more"), pauses, _("Not an AHI, see limits")),
         (_("Larger movements per hour"), lambda r: number(r["movements_per_hour"], 0),
          _("Healthy people: {count} (different method)", count=_link("https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/", "11"))),
-        (_("Short twitches in series"), lambda r: str(r["twitches_in_series"]),
+        (_("Short twitches in series per hour in bed"), lambda r: number(60 * r["twitches_in_series"] / r["in_bed_min"]),
          _("At least 4, 5 to 90 s apart. Considered abnormal: {rate} plus symptoms",
            rate=_link("https://www.ncbi.nlm.nih.gov/books/NBK560727/", _("more than 15 per hour")))),
     ]
     if with_watch:
         rows.append((_("Sleep stages according to the watch"), stages, _("Estimate of the watch, in hours and minutes")))
+    def measurements(group):
+        def cells(pick, tag="td"):
+            return "".join(f"<{tag}>{pick(r)}</{tag}>" for r in group)
+
+        headings = cells(lambda r: fixed(evening(evening_of(r))), "th")
+        body = "".join(f"<tr><td>{name}</td>{cells(pick)}<td>{comparison}</td></tr>" for name, pick, comparison in rows)
+        return (f'<div class="measurements" role="region" aria-label="{_("Measurements")}" tabindex="0">'
+                f'<table><tr><th>{_("Evening")}</th>{headings}<th>{_("For comparison")}</th></tr>{body}</table></div>')
+
     first, last = evening_of(results[0]), evening_of(results[-1])
     period = date(first) if first == last else _range(date(first), date(last))
     fields = (_("Name, date of birth"), _("Symptoms, reason for the visit"), _("Medication, medical history"), _("Pet or partner in the bed"))
@@ -121,13 +137,12 @@ def page(results: list[dict]) -> str:
         (_("Breathing signal:"), _("visible for at least {percent}% of the time in bed.", percent=min(r["signal_percent"] for r in results))),
     )
     return f"""<!DOCTYPE html>
-<html lang="{language()}"><head><meta charset="utf-8"><title>{_("Sleep measurement at home")}</title><style>{STYLE}</style></head><body>
+<html lang="{language()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{_("Sleep measurement at home")}</title><style>{STYLE}</style></head><body>
 <h1>{_("Sleep measurement at home")}</h1>
 <p class="sub">{nights(len(results))}, {period}. {_("Summary for a doctor's appointment")}</p>
 <table class="form">{"".join(f"<tr><td>{field}</td><td></td></tr>" for field in fields)}</table>
 <h2>{_("Measurements")}</h2>
-<table><tr><th>{_("Evening")}</th>{cells(lambda r: fixed(evening(evening_of(r))), "th")}<th>{_("For comparison")}</th></tr>
-{"".join(f"<tr><td>{name}</td>{cells(pick)}<td>{comparison}</td></tr>" for name, pick, comparison in rows)}</table>
+{"".join(measurements(results[i:i + 3]) for i in range(0, len(results), 3))}
 <h2>{_("Timeline of the night")}</h2>
 <p class="small">{legend}</p>
 {"".join(f"<figure><figcaption>{evening(evening_of(r))}</figcaption>{_course(r)}</figure>" for r in results)}

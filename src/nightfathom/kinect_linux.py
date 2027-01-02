@@ -81,9 +81,11 @@ class Device:
         self._k4a.k4a_capture_release(capture)
         if not image:
             return SimpleNamespace(depth=None)
-        width, height, stride = (getattr(self._k4a, f"k4a_image_get_{name}")(image) for name in ("width_pixels", "height_pixels", "stride_bytes"))
-        depth = np.frombuffer(string_at(self._k4a.k4a_image_get_buffer(image), stride * height), np.uint16).reshape(height, -1)[:, :width]
-        self._k4a.k4a_image_release(image)
+        try:
+            width, height, stride = (getattr(self._k4a, f"k4a_image_get_{name}")(image) for name in ("width_pixels", "height_pixels", "stride_bytes"))
+            depth = np.frombuffer(string_at(self._k4a.k4a_image_get_buffer(image), stride * height), np.uint16).reshape(height, -1)[:, :width]
+        finally:
+            self._k4a.k4a_image_release(image)
         return SimpleNamespace(depth=depth)
 
     def stop(self):

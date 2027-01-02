@@ -48,6 +48,14 @@ jobs:
       TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check that an existing tag points to this build
+        run: |
+          if git show-ref --verify --quiet "refs/tags/$TAG" && [ "$(git rev-parse "refs/tags/$TAG^{commit}")" != "$GITHUB_SHA" ]; then
+            echo "Tag $TAG points to another commit."
+            exit 1
+          fi
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"

@@ -1,7 +1,8 @@
 # Sleep data does not belong in the repository
-nightfathom-demo/
+nightfathom-demo*/
 *.npz
 result.json
+.result-*.tmp
 timeline.csv
 report.png
 overview.html
@@ -13,6 +14,7 @@ depth.png
 nightfathom.ini
 nightfathom.log
 samsunghealth_*/
+*samsunghealth*.zip
 com.samsung.*.csv
 !docs/*.png
 

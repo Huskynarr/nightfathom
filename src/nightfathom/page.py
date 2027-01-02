@@ -20,6 +20,14 @@ def in_bed(r: dict) -> tuple[datetime, datetime]:
     return moment(r["start"]) + before * step, moment(r["end"]) - after * step
 
 
+def bed_clock(r: dict) -> tuple[datetime, datetime]:
+    """Local times for comparisons. Plots use in_bed for continuous elapsed time."""
+    if "local_bed_times" in r:
+        start, end = r["local_bed_times"]
+        return moment(start), moment(end)
+    return in_bed(r)
+
+
 def evening_of(r: dict):
     """The day a night belongs to: going to bed at 1 a.m. still counts for the evening before."""
     return (in_bed(r)[0] - timedelta(hours=12)).date()

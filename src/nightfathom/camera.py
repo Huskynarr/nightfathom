@@ -38,7 +38,9 @@ def shrink(depth: np.ndarray) -> np.ndarray:
     weight = np.where(b > 0, np.clip(1 - (offset / 150) ** 2, 0, None) ** 2, 0)
     mean = median[..., 0] + (weight * offset).sum(axis=2) / np.maximum(weight.sum(axis=2), 1e-6)
     mean[n < k * k // 2] = 0
-    return np.round(mean / UNIT_MM).astype(np.uint16)
+    units = np.round(mean / UNIT_MM)
+    units[units > np.iinfo(np.uint16).max] = 0
+    return units.astype(np.uint16)
 
 
 def _device():

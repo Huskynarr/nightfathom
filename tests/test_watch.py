@@ -1,5 +1,8 @@
 import zipfile
+import zlib
 from datetime import datetime, timezone
+
+import pytest
 
 from nightfathom.watch import read_export
 
@@ -40,3 +43,35 @@ def test_no_export(tmp_path):
     (tmp_path / NAME).write_text("empty")
     (tmp_path / "broken.zip").write_text("not a zip file, and none of our business")
     assert read_export(tmp_path) == []
+
+
+def test_ignore_incomplete_tables_and_invalid_intervals(tmp_path):
+    (tmp_path / NAME).write_text("start_time,end_time\n1,2\n")
+    (tmp_path / (NAME + ".csv")).write_text(
+        "start_time,end_time,stage\nbad,1000,40004\n5000,1000,40004\n1000,3000,40002\n")
+    assert read_export(tmp_path) == [{"stage": "light", "start": 1, "end": 3}]
+
+
+def test_corrupt_zip_does_not_hide_valid_export(tmp_path, capsys):
+    (tmp_path / "samsunghealth_broken.zip").write_bytes(b"bad")
+    (tmp_path / NAME).write_text(NEW)
+    assert len(read_export(tmp_path)) == 2
+    assert "samsunghealth_broken.zip" in capsys.readouterr().out
+
+
+def test_corrupt_payload_and_bad_encoding(tmp_path, monkeypatch):
+    (tmp_path / NAME).write_text(NEW)
+    (tmp_path / (NAME + ".csv")).write_bytes(b"\xff")
+    archive = tmp_path / "samsunghealth_payload.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(NAME, NEW)
+
+    def damaged(*args):
+        raise zlib.error("damaged stream")
+
+    monkeypatch.setattr(zipfile.ZipFile, "read", damaged)
+    assert len(read_export(tmp_path)) == 2
+    from nightfathom import cli
+    monkeypatch.setenv("NIGHTFATHOM_INI", str(tmp_path / "own.ini"))
+    with pytest.raises(SystemExit, match="I cannot read the watch export"):
+        cli.main(["watch", str(archive)])

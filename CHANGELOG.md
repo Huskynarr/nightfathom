@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Recording coverage, missing time, longest gap and longest still stretch in the nightly table.
+- Typical bed and rise times and their variation in the overview command.
+
+### Fixed
+- Keep recordings apart, report failed saves and recover usable parts after drive failures.
+- Stop paused nights after an early wake-up. Run `schedule` again to use the chosen start time when checking for missed starts.
+- Use the recording folder name for `export --to` and update the PDF even when PowerPoint is locked during analysis.
+- Keep events out of gaps, show twitches per hour in bed, and continue batch analysis after an unreadable night.
+- Keep usable Samsung Health data when another export is damaged. Only compare matching sleep stages.
+- Keep setup paths stable and reject invalid limits. Non-positive `empty_minutes` falls back to 20 minutes.
+
 ## [0.11.0] - 2027-01-02
 
 ### Added

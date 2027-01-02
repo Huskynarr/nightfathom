@@ -14,7 +14,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4.svg)](https://github.com/sponsors/Huskynarr)
 
 Nightfathom turns an Azure Kinect depth camera into a sleep tracker. It measures breathing rate, movement, breathing pauses and
-likely REM sleep, without touching you and without storing a single image. It notices by itself when someone is in bed and when
+likely REM sleep, without touching you. Nightly recordings store no camera images. It notices by itself when someone is in bed and when
 they got up. In the morning the report is ready, as a PowerPoint presentation too.
 
 <picture>
@@ -39,7 +39,7 @@ understand it.*
 </picture>
 
 This is what the Kinect really sees: distances, not pictures (dark = close, gray = no measurement). The grid on the right is
-everything that is kept of an image.
+everything kept from each frame during a night.
 
 ## Install
 
@@ -91,6 +91,10 @@ To try it without a camera, leave out the word `camera` and run `demo` (takes a 
 
 ## Commands
 
+If you get up at 4:30 a.m. and stay up, the default settings end the night around 5:02 a.m. After a camera gap of more
+than three seconds, detection starts again with fresh readings.
+A paused recording allows two extra minutes for a return to bed. Existing tasks keep the old missed-start check until you run `schedule` again with your preferred time. Timed recordings can continue past noon.
+
 | Command | What it does |
 | --- | --- |
 | `night` | Wait for breathing, record, analyze in the morning. This is what the schedule starts. |
@@ -105,6 +109,10 @@ To try it without a camera, leave out the word `camera` and run `demo` (takes a 
 | `schedule 22:30` | Start automatically every evening, `--off` turns it off again. |
 
 Put `py -m nightfathom` in front of every command in Windows, and `nightfathom` in Linux.
+
+When you run `setup`, relative folder names are saved as full paths. Use a positive number for `--minutes`,
+`--nights` and `empty_minutes`. The preview delay can be zero.
+If `empty_minutes` is zero or negative, the program warns and uses 20 minutes.
 
 ## Export
 
@@ -121,6 +129,33 @@ all nights and the doctor's summary, if you have made one.
 
 `export` makes these files again, for example for all nights with `--all`, on a light background with `--theme light`, or in a folder
 of your choice with `--to C:/Users/you/Desktop`.
+
+With `--to`, presentation filenames include the recording folder name, for example
+`2026-01-14_22-00-00 presentation.pdf`. This keeps two recordings from one evening separate.
+If PowerPoint locks a presentation, automatic analysis still tries to update the PDF.
+
+### Reading the numbers
+
+- In `nights.csv`, coverage is the share of the recording between the first and last usable frames with data.
+  Gaps up to three seconds are filled in. Longer gaps count towards missing time and can include a deliberate pause.
+  They also break a still stretch, which counts only complete 30-second periods in bed without detected movement.
+  Run `analyze` again to fill these columns for older recordings.
+- With at least two evenings, `overview` prints typical bed and rise times and how much they vary.
+  Each evening counts once, from the first to the last occupied period. Times are grouped from noon to noon.
+  The figures are medians and median absolute deviations in minutes. Time in bed is not a measure of sleep duration.
+- When the clocks change, `timeline.csv` includes the local UTC offset. Charts keep the starting offset to show elapsed time.
+
+### If a recording is interrupted
+
+The main and fallback folders are the same by default. Choose a different drive for the main folder with `setup --folder PATH`
+to protect against a drive failure. After three failed saves the recorder tries the separate fallback folder.
+Look in the log for the folder marked `_recovered`. Damaged parts are skipped where possible.
+After 15 minutes of unsaved live frames (excluding up to 15 minutes of buffered lead frames) the recorder stops for a final save attempt. Unsaved data can be lost.
+If the recovered tail is under 90 seconds, the report uses the original folder when enough data is still available there.
+Copy the matching parts into the original folder and run `analyze ORIGINAL_FOLDER`. Check the combined report before removing copies.
+Recordings started in the same second and repeated demos get separate folders.
+
+`watch PATH` imports the comparison once. To include it when you repeat the analysis, use `setup --watch PATH`.
 
 ## Languages and appearance
 
@@ -149,6 +184,11 @@ request. No code is needed, and a test tells you if something is missing.
 
 Every night gets a folder with `report.png`, the presentation, `timeline.csv` (every 30 seconds, for Excel) and `result.json`.
 
+Likely REM periods stop where the timeline marks an empty bed or missing data. Pause durations count only the samples
+in the detected interval. Run `analyze` again to update older results.
+Only movements during time in bed count towards the totals. The doctor’s sheet shows short twitches per hour in bed. Batch analysis and export continue past a short recording and report failure at the end.
+The doctor’s sheet shows up to three nights per table. On small screens you can scroll each table sideways.
+
 If something next to the bed moves (a fan, a curtain, a pet's basket), narrow down the area: `setup --area 0 12 34 36`
 (first column, first row, last column, last row). The map in the report helps with that.
 
@@ -159,6 +199,10 @@ If something next to the bed moves (a fan, a curtain, a pet's basket), narrow do
 3. `py -m nightfathom watch C:/Users/you/Downloads/samsunghealth_...`
 
 Report, overview and doctor's summary then show the sleep stages of the watch as well.
+
+The comparison uses sleep stages that overlap the recording. A bad timestamp in one row no longer hides other
+usable rows.
+If one ZIP in a folder is damaged, the other exports can still be read.
 
 ## Limits
 
@@ -171,9 +215,12 @@ Report, overview and doctor's summary then show the sleep stages of the watch as
 
 ## Privacy
 
-The color camera stays off and no sound is recorded. The depth image is reduced to 40 × 36 values in memory and then thrown away.
+The color camera stays off and no sound is recorded. During a night, the depth image is reduced to 40 × 36 values in memory and then thrown away.
 The program sends nothing to the internet. Recordings, reports, presentations and watch exports are listed in `.gitignore`, and a
 test fails if they end up in the repository anyway.
+
+The separate `preview` command saves a depth image as `depth.png` in the recordings folder. The next preview replaces
+it. You can delete this file after aligning the camera.
 
 ## Contribute
 

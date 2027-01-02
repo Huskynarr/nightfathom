@@ -61,7 +61,8 @@ def _follow(D, fps, shape, allowed, a, t, b):
     lift = np.percentile(X[:n0], 90, axis=0) - np.percentile(X[:n0], 10, axis=0)
     X = X[:, np.argsort(lift)[-16:]]                     # only the clearest tiles
     weight = np.linalg.svd(X[:n0] - X[:n0].mean(axis=0), full_matrices=False)[2][0]
-    weight *= np.sign(weight.sum())
+    if weight.sum() < 0:
+        weight *= -1
     return r0, n0, _smooth(-(X @ weight) / np.abs(weight).sum())
 
 
@@ -71,7 +72,7 @@ def _still(y, n0, fps, at_edge):
     if lift < 0.5:
         return
     for i, last in runs(_span(y, 3 * fps) < 0.25 * lift):
-        end = last + 3 * fps
+        end = last - 1 + 3 * fps  # last is exclusive, so the final window starts at last - 1
         before, after = y[max(0, i - 16 * fps):i], y[end:end + 16 * fps]
         if len(before) < 10 * fps:
             continue

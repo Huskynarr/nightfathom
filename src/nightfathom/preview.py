@@ -60,13 +60,18 @@ def preview(s: Settings, seconds=0, camera=None) -> Path | None:
             if seconds and left > 0:
                 ax.set_title(_("Test image in {seconds} s", seconds=f"{left:.0f}"), color=color["ink"])
             else:
-                meters = number(np.median(depth[124:164, 140:180]) / 1000, 2)
+                middle = depth[124:164, 140:180]
+                valid = middle[middle > 0]
+                meters = number(np.median(valid) / 1000 if valid.size else None, 2)
                 ax.set_title(_("Distance in the middle: {meters} m", meters=meters), color=color["ink"])
             if window:
                 plt.pause(0.05)
             if seconds and left <= 0:
                 beep(2)
                 break
+    except CameraError as error:
+        plt.close(fig)
+        raise SystemExit(str(error)) from error
     except KeyboardInterrupt:
         pass
     except Exception:

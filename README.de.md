@@ -14,7 +14,7 @@
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4.svg)](https://github.com/sponsors/Huskynarr)
 
 Nightfathom macht aus der Tiefenkamera Azure Kinect einen Schlaftracker. Er misst Atemfrequenz, Bewegung, Atempausen und
-vermuteten Traumschlaf, ganz ohne Kontakt und ohne ein einziges Bild zu speichern. Das Programm merkt selbst, wann jemand im Bett
+vermuteten Traumschlaf, ganz ohne Kontakt. Nachts speichert es keine Kamerabilder. Das Programm merkt selbst, wann jemand im Bett
 liegt und wann er aufgestanden ist. Morgens liegt der Bericht bereit, auch als PowerPoint-Präsentation.
 
 <picture>
@@ -37,7 +37,7 @@ heißt ergründen.*
   <img alt="Tiefenbilder vom leeren Bett und vom selben Bett mit jemandem darin, daneben das grobe Raster, das gespeichert wird" src="docs/depth.de.png">
 </picture>
 
-Das sieht die Kinect wirklich: Abstände statt Bilder (dunkel = nah, grau = keine Messung). Das Raster rechts ist alles, was von
+Das sieht die Kinect wirklich: Abstände statt Bilder (dunkel = nah, grau = keine Messung). Das Raster rechts ist alles, was nachts von
 einem Bild übrig bleibt.
 
 ## Installieren
@@ -91,6 +91,10 @@ sie sind.
 
 ## Befehle
 
+Stehst du um 4:30 Uhr auf und kehrst nicht ins Bett zurück, endet die Nacht mit den Voreinstellungen gegen 5:02 Uhr.
+Nach einer Kameralücke von mehr als drei Sekunden beginnt die Erkennung mit frischen Messwerten.
+Eine pausierte Aufnahme wartet zwei zusätzliche Minuten auf die Rückkehr ins Bett. Bestehende Aufgaben verwenden die alte Startprüfung, bis du `schedule` erneut mit der gewünschten Uhrzeit ausführst. Aufnahmen mit Zeitvorgabe können über Mittag hinauslaufen.
+
 | Befehl | Was er tut |
 | --- | --- |
 | `night` | Auf Atmung warten, aufnehmen, morgens auswerten. Das startet auch die Planung. |
@@ -105,6 +109,10 @@ sie sind.
 | `schedule 22:30` | Jeden Abend von selbst starten, mit `--off` wieder abschalten. |
 
 Vor jedem Befehl steht in Windows `py -m nightfathom` und in Linux `nightfathom`.
+
+Bei `setup` werden relative Ordnernamen als vollständige Pfade gespeichert. Für `--minutes`, `--nights` und
+`empty_minutes` sind positive Zahlen nötig. Die Wartezeit für das Testbild darf null sein.
+Bei null oder negativen Werten für `empty_minutes` warnt das Programm und verwendet 20 Minuten.
 
 ## Exportieren
 
@@ -122,6 +130,33 @@ Tabelle aller Nächte und dem Arztblatt, falls du eines erstellt hast.
 
 `export` erzeugt die Dateien neu, zum Beispiel für alle Nächte mit `--all`, auf hellem Grund mit `--theme light` oder in einem Ordner
 deiner Wahl mit `--to C:/Users/du/Desktop`.
+
+Mit `--to` enthalten die Dateinamen den Aufnahmeordner, zum Beispiel `2026-01-14_22-00-00 presentation.pdf`.
+So bleiben zwei Aufnahmen vom selben Abend getrennt.
+Sperrt PowerPoint eine Präsentation, versucht die automatische Auswertung trotzdem, die PDF-Datei zu aktualisieren.
+
+### Kennzahlen lesen
+
+- In `nights.csv` zeigt die Abdeckung, für welchen Anteil der Zeit zwischen dem ersten und letzten nutzbaren Bild Daten vorliegen.
+  Lücken bis drei Sekunden werden aufgefüllt. Längere Lücken zählen zur fehlenden Zeit und können auch durch eine gewollte Pause entstehen.
+  Sie unterbrechen die bewegungsfreie Zeit. Dafür zählen nur vollständige 30-Sekunden-Abschnitte im Bett ohne erkannte Bewegung.
+  Für ältere Aufnahmen füllt ein erneutes `analyze` die neuen Spalten.
+- Ab zwei Abenden zeigt `overview` im Terminal typische Bett- und Aufstehzeiten und wie stark sie schwanken.
+  Jeder Abend zählt einmal, vom ersten bis zum letzten belegten Abschnitt. Die Zuordnung läuft von Mittag bis Mittag.
+  Angegeben sind der Median und die mediane absolute Abweichung in Minuten. Die Bettzeit sagt nichts über die genaue Schlafdauer aus.
+- Bei einer Zeitumstellung enthält `timeline.csv` den örtlichen UTC-Versatz. Diagramme behalten den Versatz vom Start bei, damit die Dauer stimmt.
+
+### Wenn die Aufnahme abbricht
+
+Haupt- und Ersatzordner sind standardmäßig identisch. Wähle mit `setup --folder PFAD` ein anderes Laufwerk für den Hauptordner,
+um dich gegen einen Laufwerksausfall abzusichern. Nach drei Fehlversuchen nutzt die Aufnahme den separaten Ersatzordner.
+Der Pfad mit `_recovered` steht im Protokoll. Beschädigte Teile werden nach Möglichkeit übersprungen.
+Nach 15 Minuten ungespeicherter Bilder (ohne bis zu 15 Minuten gepufferten Vorlauf) endet die Aufnahme mit einem letzten Speicherversuch. Ungesicherte Daten können verloren gehen.
+Ist der gerettete Rest kürzer als 90 Sekunden, nutzt der Bericht den ursprünglichen Ordner, sofern dort noch genug Daten verfügbar sind.
+Kopiere die passenden Teile in den ursprünglichen Ordner und starte `analyze ORIGINALORDNER`. Prüfe vor dem Löschen den gemeinsamen Bericht.
+Aufnahmen mit derselben Startsekunde und weitere Demoläufe bekommen getrennte Ordner.
+
+`watch PFAD` importiert den Vergleich einmalig. Für spätere Auswertungen den Pfad mit `setup --watch PFAD` hinterlegen.
 
 ## Sprachen und Aussehen
 
@@ -150,6 +185,11 @@ Request öffnen. Code ist dafür nicht nötig, und ein Test meldet, wenn etwas f
 
 Jede Nacht bekommt einen Ordner mit `report.png`, der Präsentation, `timeline.csv` (alle 30 Sekunden, für Excel) und `result.json`.
 
+Vermutete REM-Phasen enden, sobald die Zeitleiste ein leeres Bett oder fehlende Daten meldet. Bei Atempausen zählen
+nur die Messwerte im erkannten Zeitraum. Mit `analyze` kannst du ältere Ergebnisse neu berechnen.
+Für die Summen zählen nur Bewegungen während der Zeit im Bett. Das Arztblatt zeigt kurze Zuckungen pro Stunde im Bett. Bei mehreren Nächten überspringen Auswertung und Export zu kurze Aufnahmen und melden den Fehler am Ende.
+Das Arztblatt zeigt bis zu drei Nächte je Tabelle. Auf schmalen Bildschirmen kannst du jede Tabelle seitlich verschieben.
+
 Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein:
 `setup --area 0 12 34 36` (erste Spalte, erste Zeile, letzte Spalte, letzte Zeile). Die Karte im Bericht hilft dabei.
 
@@ -160,6 +200,10 @@ Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb),
 3. `py -m nightfathom watch C:/Users/du/Downloads/samsunghealth_...`
 
 Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
+
+Der Vergleich berücksichtigt Schlafphasen, die sich mit der Aufnahme überschneiden. Eine fehlerhafte Zeitangabe in
+einer Zeile verdeckt andere brauchbare Zeilen nicht mehr.
+Ist eine ZIP-Datei in einem Ordner beschädigt, bleiben die übrigen Exporte lesbar.
 
 ## Grenzen
 
@@ -173,9 +217,12 @@ Bericht, Übersicht und Arztblatt zeigen danach auch die Schlafphasen der Uhr.
 
 ## Datenschutz
 
-Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Das Tiefenbild wird im Arbeitsspeicher auf 40 × 36 Werte verkleinert und
+Die Farbkamera bleibt aus, Ton wird nicht aufgenommen. Nachts wird das Tiefenbild im Arbeitsspeicher auf 40 × 36 Werte verkleinert und
 dann verworfen. Das Programm schickt nichts ins Internet. Aufnahmen, Berichte, Präsentationen und Uhr-Exporte stehen in der
 `.gitignore`, und ein Test schlägt an, falls sie trotzdem im Repository landen.
+
+Der separate Befehl `preview` speichert ein Tiefenbild als `depth.png` im Aufnahmeordner. Die nächste Vorschau
+ersetzt es. Nach dem Ausrichten der Kamera kannst du die Datei löschen.
 
 ## Mitmachen
 

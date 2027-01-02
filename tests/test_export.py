@@ -99,7 +99,7 @@ def test_command_and_overview(own_copy, tmp_path, capsys):
     assert page.count(f'href="{folder.name}/presentation.pptx"') == 2 and page.count(f'href="{folder.name}/presentation.pdf"') == 2
     cli.main(["export", "--format", "png", "--to", str(tmp_path / "out"), "--theme", "light"])
     images = sorted((tmp_path / "out").iterdir())
-    assert len(images) == 5 and images[0].name == "2026-01-14 presentation-1.png"
+    assert len(images) == 5 and images[0].name == f"{folder.name} presentation-1.png"
     assert matplotlib.image.imread(images[1])[0, 0, :3].tolist() == [1, 1, 1]
 
 
@@ -162,4 +162,46 @@ def test_failed_export_does_not_stop_the_night(monkeypatch, tmp_path):
     messages = []
     monkeypatch.setattr(export, "write_presentation", lambda *_a, **_k: 1 / 0)
     cli._slides(tmp_path, {"in_bed_min": 400}, messages.append)
-    assert messages == ["I could not write the presentation (ZeroDivisionError: division by zero)"] and sys.exc_info()[0] is None
+    assert all("ZeroDivisionError: division by zero" in message for message in messages)
+    assert any("pdf:" in message for message in messages) and sys.exc_info()[0] is None
+
+
+def test_two_exports_same_evening(tmp_path, monkeypatch):
+    monkeypatch.setattr(slides, "slides_for", lambda r: [])
+    monkeypatch.setattr(slides, "write_pdf", lambda deck, file, color: file.touch())
+    result = {"status": "x", "segment_s": 30, "start": "2026-01-14T22:00", "end": "2026-01-15T06:00"}
+    for name in ("2026-01-14_22-00-00", "2026-01-15_02-00-00"):
+        export.write_presentation(tmp_path / name, dict(result, recording=name), ("pdf",), target=tmp_path)
+    assert len(list(tmp_path.glob("*.pdf"))) == 2
+
+
+def test_export_from_current_directory(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(slides, "slides_for", lambda r: [])
+    monkeypatch.setattr(slides, "write_pdf", lambda deck, file, color: file.touch())
+    result = {"status": "c", "segment_s": 30, "start": "2026-01-14T22:00", "end": "2026-01-15T06:00"}
+    [file] = export.write_presentation(Path("."), result, ("pdf",), target=tmp_path)
+    assert file.name == f"{tmp_path.name} presentation.pdf"
+
+
+def test_locked_powerpoint_does_not_block_pdf(monkeypatch, tmp_path):
+    def write(folder, result, formats, **kwargs):
+        if "pptx" in formats:
+            raise PermissionError("locked")
+        (folder / "presentation.pdf").touch()
+
+    monkeypatch.setattr(export, "powerpoint_possible", lambda: True)
+    monkeypatch.setattr(export, "write_presentation", write)
+    cli._slides(tmp_path, {"in_bed_min": 400}, print)
+    assert (tmp_path / "presentation.pdf").exists()
+
+
+def test_local_wake_time_on_cover_and_doctor_sheet(night):
+    from nightfathom import doctor
+
+    result = dict(night, local_bed_times=["2026-10-24T22:00:00+02:00", "2026-10-25T06:17:00+01:00"])
+    assert "06:17" in doctor.page([result])
+    cover = slides.slides_for(result)[0]
+    assert any("6:17" in item[-1].get("text", "") for item in cover.items)

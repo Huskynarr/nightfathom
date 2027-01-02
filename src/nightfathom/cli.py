@@ -3,21 +3,23 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import traceback
 import webbrowser
 from dataclasses import replace
 from datetime import datetime, time, timedelta
 from pathlib import Path
+from statistics import median
 
 from nightfathom import __version__, doctor, export, i18n, night, overview, schedule, status, themes
 from nightfathom.analysis import analyze, load_result
 from nightfathom.i18n import _, evening, number
-from nightfathom.page import evening_of, hours
+from nightfathom.page import bed_clock, evening_of, hours
 from nightfathom.settings import (Settings, all_nights, clock, ini_file, language_names, load, parse_area, save,
                                  target_folder, theme_names)
-from nightfathom.storage import keep_awake
-from nightfathom.watch import read_export
+from nightfathom.storage import keep_awake, short_recovery
+from nightfathom.watch import IMPORT_ERRORS, read_export
 
 for stream in (sys.stdout, sys.stderr):                  # None when Windows starts it without a window
     if hasattr(stream, "reconfigure"):
@@ -46,6 +48,39 @@ def _start(folder) -> float:
     return datetime.strptime(folder.name[:19], "%Y-%m-%d_%H-%M-%S").timestamp()
 
 
+def report_folders(s):
+    folders = all_nights(s)
+    available = set(folders)
+    for folder in folders:
+        original, marker, _suffix = folder.name.partition("_recovered")
+        if marker and s.folder / original in available and short_recovery(folder):
+            continue
+        yield folder
+
+
+def regularity(nights):
+    """One range per evening. Measure clock times from noon so midnight does not split the sample."""
+    ranges = {}
+    for _folder, result in nights:
+        evening = evening_of(result)
+        start, end = bed_clock(result)
+        first, last = ranges.get(evening, (start, end))
+        ranges[evening] = min(first, start), max(last, end)
+    if len(ranges) < 2:
+        return None
+
+    def summary(index):
+        values = [(pair[index] - datetime.combine(day, time(12))).total_seconds() / 60 for day, pair in ranges.items()]
+        center = median(values)
+        clock = time((12 + round(center) // 60) % 24, round(center) % 60)
+        return f"{clock:%H:%M}", round(median(abs(value - center) for value in values))
+
+    start, first = summary(0)
+    end, last = summary(1)
+    return _("Across {count} nights, median time in bed starts at {start} and ends at {end}. Typical variation: {first} and {last} min.",
+             count=len(ranges), start=start, end=end, first=first, last=last)
+
+
 def _analyze(folder, s, say):
     stages = None
     if s.watch_export and s.watch_export.exists():
@@ -53,6 +88,8 @@ def _analyze(folder, s, say):
             stages = read_export(s.watch_export, _start(folder), _start(folder) + 24 * 3600)
         except Exception as error:                       # unknown format: analyze the night anyway
             say(_("I cannot read the watch export ({error})", error=f"{type(error).__name__}: {error}"))
+    if not stages and (load_result(folder) or {}).get("watch"):
+        say(_("This analysis replaces the watch comparison. Use setup --watch PATH to include it on future runs."))
     r = analyze(folder, s, stages or None, say)
     text = _("{night}: {time} in bed, {calm}% calm, {rate} breaths per minute, breathing pauses of 10 s or more: {pauses}",
              night=folder.name, time=hours(r["in_bed_min"]), calm=r["calm_percent"], rate=number(r["breathing"]["median"]),
@@ -67,10 +104,11 @@ def _slides(folder, r, say):
     """The presentation belongs to every analysis, so that the overview can offer it and it is never out of date."""
     if r["in_bed_min"] < 60:                             # a test
         return
-    try:
-        export.write_presentation(folder, r, ("pptx", "pdf") if export.powerpoint_possible() else ("pdf",), say=say)
-    except Exception as error:                           # nice to have, never worth losing the overview
-        say(_("I could not write the presentation ({error})", error=f"{type(error).__name__}: {error}"))
+    for kind in (("pptx", "pdf") if export.powerpoint_possible() else ("pdf",)):
+        try:
+            export.write_presentation(folder, r, (kind,), say=say)
+        except Exception as error:
+            say(_("I could not write the presentation ({error})", error=f"{kind}: {type(error).__name__}: {error}"))
 
 
 def _open(file):
@@ -78,38 +116,52 @@ def _open(file):
         webbrowser.open(Path(file).resolve().as_uri())
 
 
-def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, minutes=None):
+def run_night(s, scheduled=False, camera=None, now=datetime.now, at_once=False, minutes=None, scheduled_at=None):
     """The whole chain: record, analyze, renew the overview."""
     say = logger(s, now)
     start = now()
     if scheduled:                                        # the PC was off in the evening: do not catch up in the morning
         morning = datetime.combine(start.date(), s.earliest_end)
-        if morning <= start < morning + timedelta(hours=12):
+        missed = morning <= start < morning + timedelta(hours=12)
+        if scheduled_at is not None:
+            trigger = datetime.combine(start.date(), scheduled_at)
+            if trigger > start:
+                trigger -= timedelta(days=1)
+            cutoff = datetime.combine(trigger.date(), s.earliest_end)
+            if cutoff <= trigger:
+                cutoff += timedelta(days=1)
+            # Allow the task to be started by hand in the hour before its normal start.
+            early = trigger + timedelta(hours=23) <= start
+            missed = start >= cutoff and not early
+        if missed:
             say(_("The scheduled start was missed, so there is no recording today"))
             return None
-    if status.read():                                    # two at once would fight for the camera
-        say(_("A night is already running. Only one can use the camera."))
-        return None
-    status.note(state="waiting", since=start.isoformat(timespec="seconds"))
-    keep_awake(True)
-    try:
-        folder = night.record_night(s, camera, say, at_once, minutes)
-        if folder:
-            status.note(valid_s=1800, state="analyzing", folder=folder)
-            _slides(folder, _analyze(folder, s, say), say)
-            page = overview.write(s, say)
-            if page:
-                say(_("Overview: {file}", file=page))
-        return folder
-    except SystemExit as end:
-        say(str(end))
-        raise SystemExit(1)
-    except Exception:                                    # without a window nobody would see it otherwise
-        say(_("Unexpected error:") + "\n" + traceback.format_exc())
-        raise SystemExit(1)
-    finally:
-        keep_awake(False)
-        status.clear()
+    with status.exclusive() as acquired:
+        if not acquired or status.read():                                    # two at once would fight for the camera
+            say(_("A night is already running. Only one can use the camera."))
+            return None
+        status.note(state="waiting", since=start.isoformat(timespec="seconds"))
+        try:
+            keep_awake(True)
+            folder = night.record_night(s, camera, say, at_once, minutes)
+            if folder:
+                status.note(valid_s=1800, state="analyzing", folder=folder)
+                _slides(folder, _analyze(folder, s, say), say)
+                page = overview.write(s, say)
+                if page:
+                    say(_("Overview: {file}", file=page))
+            return folder
+        except SystemExit as end:
+            say(str(end))
+            raise SystemExit(1)
+        except Exception:                                    # without a window nobody would see it otherwise
+            say(_("Unexpected error:") + "\n" + traceback.format_exc())
+            raise SystemExit(1)
+        finally:
+            try:
+                keep_awake(False)
+            finally:
+                status.clear()
 
 
 def tell_status(s) -> str:
@@ -140,6 +192,18 @@ def demo(target: Path, count: int):
     """Send simulated nights through the same chain as real ones."""
     from nightfathom.simulation import SimKinect
 
+    if any(target.glob("*/info.json")):
+        parent = target
+        index = 2
+        while True:
+            target = parent.with_name(f"{parent.name}-{index}")
+            try:
+                target.mkdir()
+                break
+            except FileExistsError:
+                if not target.exists():
+                    raise
+                index += 1
     s = Settings(folder=target, fallback=target)
     for i in range(count):
         evening = datetime.combine(datetime.now().date() - timedelta(days=count - i), time(22, 30))
@@ -166,7 +230,7 @@ def _main(arguments):
     s = load()
     i18n.use(s.language)
     themes.use(s.theme)
-    p = argparse.ArgumentParser(prog="nightfathom", description=_("Track sleep with a depth camera, without storing images."))
+    p = argparse.ArgumentParser(prog="nightfathom", description=_("Track sleep with a depth camera. Nightly recordings store no camera images."))
     p.add_argument("--version", action="version", version=f"Nightfathom {__version__}")
     p.add_argument("--no-open", action="store_true", help=_("do not open results in the browser"))
     commands = p.add_subparsers(dest="command", metavar=_("COMMAND"))
@@ -184,6 +248,7 @@ def _main(arguments):
     c.add_argument("--off", action="store_true", help=_("turn the automatic start off again"))
     c = commands.add_parser("night", help=_("wait until someone is in bed, record, analyze in the morning"))
     c.add_argument("--scheduled", action="store_true", help=argparse.SUPPRESS)
+    c.add_argument("--scheduled-at", type=clock, help=argparse.SUPPRESS)
     commands.add_parser("status", help=_("show what is going on and when the next night starts"))
     commands.add_parser("stop", help=_("end the running night now and analyze it"))
     c = commands.add_parser("record", help=_("record right away, until you press Q"))
@@ -213,11 +278,22 @@ def _main(arguments):
     global _open_results
     _open_results = not a.no_open
 
+    if a.command == "record" and a.minutes is not None and (not math.isfinite(a.minutes) or a.minutes <= 0):
+        p.error(_("Enter a positive number of minutes."))
+    if a.command in ("doctor", "demo") and a.nights < 1:
+        p.error(_("Choose at least one night."))
+    if a.command == "preview" and a.seconds < 0:
+        p.error(_("The preview delay cannot be negative."))
+
     if not a.command:
         p.print_help()
     elif a.command == "setup":
-        new = {"folder": a.folder, "area": parse_area(" ".join(map(str, a.area))) if a.area else None,
-               "watch_export": a.watch, "language": a.language, "theme": a.theme}
+        try:
+            area = parse_area(" ".join(map(str, a.area))) if a.area else None
+        except ValueError as error:
+            p.error(str(error))
+        new = {"folder": a.folder.expanduser().absolute() if a.folder else None, "area": area,
+               "watch_export": a.watch.expanduser().absolute() if a.watch else None, "language": a.language, "theme": a.theme}
         s = replace(s, **{name: value for name, value in new.items() if value is not None})
         i18n.use(s.language)
         print(_("Settings: {file}", file=save(s)))
@@ -232,7 +308,7 @@ def _main(arguments):
             schedule.turn_on(a.clock)
             print(_("Nightfathom now starts automatically every day at {time}.", time=f"{a.clock:%H:%M}"))
     elif a.command == "night":
-        run_night(s, a.scheduled)
+        run_night(s, a.scheduled, scheduled_at=a.scheduled_at)
     elif a.command == "status":
         print(tell_status(s))
     elif a.command == "stop":
@@ -246,21 +322,33 @@ def _main(arguments):
             if not s.watch_export or not s.watch_export.exists():
                 raise SystemExit(_("Where is the export? For example: {example}",
                                    example="nightfathom watch C:/Users/me/Downloads/samsunghealth_..."))
-            stages = read_export(s.watch_export)
+            try:
+                stages = read_export(s.watch_export)
+            except IMPORT_ERRORS as error:
+                raise SystemExit(_("I cannot read the watch export ({error})", error=error)) from error
             if not stages:
                 raise SystemExit(_("There are no sleep stages in {folder} (file com.samsung.health.sleep_stage...csv).",
                                    folder=s.watch_export))
-            chosen = [f for f in all_nights(s) if any(
+            chosen = [f for f in report_folders(s) if any(
                 p["end"] > _start(f) and p["start"] < night.next_time(_start(f), s.latest_end) for p in stages)]
         else:
-            chosen = all_nights(s) if a.all else a.folder or all_nights(s)[-1:]
+            chosen = list(report_folders(s)) if a.all else a.folder or list(report_folders(s))[-1:]
         if not chosen:
             raise SystemExit(_("There is no matching night yet."))
+        failed = False
         for folder in chosen:
-            _slides(folder, _analyze(folder, s, print), print)
+            try:
+                _slides(folder, _analyze(folder, s, print), print)
+            except (SystemExit, OSError, ValueError) as error:
+                if len(chosen) == 1:
+                    raise
+                print(f"{folder}: {error}", file=sys.stderr)
+                failed = True
         _open(overview.write(s))
+        if failed:
+            raise SystemExit(1)
     elif a.command == "export":
-        chosen = all_nights(s) if a.all else a.folder or all_nights(s)[-1:]
+        chosen = list(report_folders(s)) if a.all else a.folder or list(report_folders(s))[-1:]
         if not chosen:
             raise SystemExit(_("There is no matching night yet."))
         formats = a.format or ["pptx", "pdf", "csv"]
@@ -271,17 +359,28 @@ def _main(arguments):
             print(hint)
             formats.remove("pptx")
         slides, files = [kind for kind in formats if kind != "csv"], []
+        failed = False
+        if slides and a.to and len({f.resolve().name.casefold() for f in chosen}) != len(chosen):
+            raise SystemExit(_("Two recordings have the same folder name. Export them to separate destinations."))
         for folder in chosen if slides else ():
-            r = load_result(folder)
-            if not r or "series" not in r:               # analyzed by an older version, or not at all
-                r = _analyze(folder, s, print)
-            files += export.write_presentation(folder, r, slides, a.theme, a.to)
+            try:
+                r = load_result(folder)
+                if not r or "series" not in r:
+                    r = _analyze(folder, s, print)
+                files += export.write_presentation(folder, r, slides, a.theme, a.to)
+            except (SystemExit, OSError, ValueError) as error:
+                if len(chosen) == 1:
+                    raise
+                print(f"{folder}: {error}", file=sys.stderr)
+                failed = True
         if "csv" in formats:
             files += filter(None, [export.write_table(s, a.to)])
         print("\n".join(map(str, files)))
         if not a.to:
             overview.write(s)                            # it links to the new files
         _open(next((file for file in files if file.suffix == ".pdf"), None))
+        if failed:
+            raise SystemExit(1)
     elif a.command in ("overview", "doctor"):
         file = overview.write(s) if a.command == "overview" else doctor.write(s, a.nights)
         if file and a.command == "doctor":
@@ -289,6 +388,10 @@ def _main(arguments):
         if not file:
             raise SystemExit(_("There is no analyzed night yet."))
         print(file)
+        if a.command == "overview":
+            summary = regularity(overview.analyzed_nights(s))
+            if summary:
+                print(summary)
         if a.command == "doctor":
             print(_("Print it in the browser with Ctrl+P, or save it as a PDF."))
         _open(file)
@@ -307,6 +410,6 @@ def _main(arguments):
         from nightfathom.kinect_linux import UDEV_RULE
         print(UDEV_RULE, end="")
     elif a.command == "demo":
-        pages = demo(a.folder.resolve(), max(1, a.nights))
+        pages = demo(a.folder.resolve(), a.nights)
         print("\n".join(map(str, pages)))
         _open(pages[0])

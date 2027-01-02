@@ -1,3 +1,3 @@
-"""Nightfathom: track sleep with a depth camera, without storing images."""
+"""Nightfathom: track sleep with a depth camera, without saving camera images during the night."""
 
 __version__ = "0.11.0"
