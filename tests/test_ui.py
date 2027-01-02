@@ -1,5 +1,6 @@
 """The window, used like a person would: clicks, and real commands in the background. NIGHTFATHOM_UI=... chooses the platform of Qt."""
 
+import json
 import os
 import shutil
 import sys
@@ -163,6 +164,15 @@ def test_nights(start, two_nights, tmp_path, monkeypatch):
         wait(lambda: opened, what=button.text())
         assert opened.pop() == file and file.exists()
     assert {file.suffix for file in (tmp_path / "out").iterdir()} == {".pptx", ".pdf", ".png", ".csv"}
+    for file in (page.chosen() / "presentation.pptx", page.chosen() / "result.json"):       # as if an older version had analyzed it
+        if file.suffix == ".json":
+            result = json.loads(file.read_text(encoding="utf-8"))
+            file.write_text(json.dumps({name: value for name, value in result.items() if name != "series"}), encoding="utf-8")
+        else:
+            file.unlink(missing_ok=True)
+    click(page.powerpoint)
+    wait(lambda: opened, what="PowerPoint")
+    assert opened.pop() == page.chosen() / "presentation.pptx"              # although another line comes first
     (page.chosen() / "report.png").unlink()
     click(page.again)
     assert window._busy_text.text() == "Analyzing the night" and window._busy_bar.isVisible()
@@ -202,6 +212,20 @@ def test_camera(start, monkeypatch, tmp_path):
     assert page.view._image and not page._thread and page.power.text() == "Start the camera" and page.view.words == ""
 
 
+def test_other_language_while_the_camera_is_running(start, monkeypatch):
+    monkeypatch.setenv("NIGHTFATHOM_CAMERA", "live")
+    window = start()
+    window.open_page("camera")
+    click(window.pages["camera"][1].power)
+    wait(lambda: window.pages["camera"][1].view._image)
+    window.change(language="de")
+    page = window.pages["camera"][1]
+    wait(page.isVisible, 5)
+    assert page.power.text() == "Kamera starten" and not page._thread
+    click(page.power)
+    wait(lambda: page.view._image)                                          # and the next start works
+
+
 def test_camera_is_busy_or_missing(start, monkeypatch):
     window = start()
     page = window.pages["camera"][1]
@@ -222,6 +246,62 @@ def test_camera_is_busy_or_missing(start, monkeypatch):
     click(page.power)
     wait(lambda: page.view.words == "The Kinect does not start")
     assert page.power.text() == "Start the camera" and not page._thread
+
+
+def test_settings(start, monkeypatch, tmp_path):
+    window = start(watch_export=None)
+    window.open_page("settings")
+    page = window.pages["settings"][1]
+    assert page.watch.path.text() == "none" and not page.read_watch.isVisible()
+    for folder, field in ((page.folder, "folder"), (page.fallback, "fallback"), (page.watch, "watch_export")):
+        target = tmp_path / f"new {field}"
+        target.mkdir()
+        monkeypatch.setattr("nightfathom.ui.preferences.QFileDialog.getExistingDirectory", lambda *_a: str(target))
+        click(folder.button)
+        assert getattr(load(), field) == target and folder.path.text() == str(target)
+    monkeypatch.setattr("nightfathom.ui.preferences.QFileDialog.getExistingDirectory", lambda *_a: "")     # cancelled
+    click(page.folder.button)
+    assert load().folder == tmp_path / "new folder"
+
+    page.earliest.setTime(time(6, 15))
+    page.earliest.editingFinished.emit()
+    page.latest.setTime(time(13, 0))
+    page.latest.editingFinished.emit()
+    page.empty.setValue(35)
+    page.empty.editingFinished.emit()
+    s = load()
+    assert (s.earliest_end, s.latest_end, s.empty_minutes) == (time(6, 15), time(13, 0), 35)
+
+    choose = lambda box, text: (box.setCurrentText(text), box.activated.emit(box.currentIndex()))
+    choose(page.language, "Deutsch")
+    page = window.pages["settings"][1]                                      # everything is new, in German
+    wait(page.isVisible, 5)
+    assert load().language == "de" and window.navigation.currentItem().text() == "Einstellungen"
+    choose(page.theme, "Hoher Kontrast, dunkel")
+    page = window.pages["settings"][1]
+    assert load().theme == "contrast-dark" and page.theme.currentText() == "Hoher Kontrast, dunkel" and page.empty.value() == 35
+
+
+def test_import_from_the_watch(start, two_nights, tmp_path):
+    export = tmp_path / "watch"
+    export.mkdir()
+    (export / "com.samsung.health.sleep_stage.1.csv").write_text(
+        "com.samsung.health.sleep_stage,1\nstart_time,end_time,stage\n" + "\n".join(
+            f"2026-01-{day} 02:35:00.000,2026-01-{day} 02:51:00.000,40004" for day in ("14", "15")), encoding="utf-8")
+    window = start(folder=two_nights, watch_export=export)
+    window.open_page("settings")
+    click(window.pages["settings"][1].read_watch)
+    assert window._busy_text.text() == "Importing sleep stages"
+    wait(lambda: not window._busy_bar.isVisible())
+    nights = window.pages["nights"][1]._nights
+    assert [bool(r["watch"]) for _folder, r in nights] == [True, True]
+
+
+def test_fits_on_a_small_screen(start):
+    """A laptop with 1366 x 768 pixels at 125 % has room for 1092 x 614, minus the taskbar and the title."""
+    for language in ("en", "de"):
+        size = start(language=language).minimumSizeHint()
+        assert size.width() <= 1040 and size.height() <= 540, (language, size)
 
 
 def test_a_command_fails(start, two_nights, monkeypatch):

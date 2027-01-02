@@ -6,7 +6,8 @@ from dataclasses import replace
 
 from PySide6.QtCore import QLibraryInfo, QLocale, QSize, Qt, QThread, QTranslator
 from PySide6.QtGui import QPalette
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QMainWindow, QMessageBox, QProgressBar, QStackedWidget, QWidget)
+from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QStackedWidget,
+                               QWidget)
 
 from nightfathom import __version__, i18n, themes
 from nightfathom.analysis import analyzed_nights
@@ -14,8 +15,9 @@ from nightfathom.i18n import _
 from nightfathom.settings import load, save
 from nightfathom.ui.camera import Camera
 from nightfathom.ui.nights import Nights
+from nightfathom.ui.preferences import Preferences
 from nightfathom.ui.tonight import Tonight
-from nightfathom.ui.tools import Commands
+from nightfathom.ui.tools import Commands, symbol
 
 
 class Window(QMainWindow):
@@ -23,7 +25,7 @@ class Window(QMainWindow):
         super().__init__()
         self._app, self._style, self._translator = app, app.style().objectName(), QTranslator(self)
         self.s = load()
-        self.commands = Commands(self)
+        self.pages, self.commands = {}, Commands(self)
         self.commands.busy.connect(self._show_busy)
         self.commands.problem.connect(self.problem)
         self._busy_text, self._busy_bar = QLabel(), QProgressBar(maximum=0, minimum=0, textVisible=False)
@@ -38,6 +40,8 @@ class Window(QMainWindow):
 
     def _build(self, page="tonight"):
         """Everything with words in it. Called again when the language changes."""
+        if self.pages:
+            self.pages["camera"][1].stop()
         i18n.use(self.s.language)
         themes.use(self.s.theme)
         self._use_theme()
@@ -47,17 +51,19 @@ class Window(QMainWindow):
         self._version.setText(_("Nightfathom {version}, not a medical device", version=__version__))
         self._show_busy("")
 
-        self.pages = {"tonight": (_("Tonight"), Tonight(self)), "nights": (_("Nights"), Nights(self)), "camera": (_("Camera"), Camera(self))}
+        self.pages = {"tonight": (_("Tonight"), Tonight(self)), "nights": (_("Nights"), Nights(self)), "camera": (_("Camera"), Camera(self)),
+                      "settings": (_("Settings"), Preferences(self))}
         self.navigation, self._stack = QListWidget(), QStackedWidget()
         self.navigation.setAccessibleName(_("Pages"))
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        for name, widget in self.pages.values():
-            self.navigation.addItem(name)
+        height = self.fontMetrics().height()
+        self.navigation.setIconSize(QSize(round(1.3 * height), round(1.3 * height)))
+        for name, (title, widget) in self.pages.items():
+            item = QListWidgetItem(symbol(name, self.navigation.palette()), title, self.navigation)
+            item.setSizeHint(QSize(0, round(2.5 * height)))
             self._stack.addWidget(widget)
-        height = round(2.4 * self.fontMetrics().height())
-        for row in range(self.navigation.count()):
-            self.navigation.item(row).setSizeHint(QSize(0, height))
-        self.navigation.setFixedWidth(self.navigation.sizeHintForColumn(0) + 40 if self.navigation.sizeHintForColumn(0) > 130 else 170)
+        longest = max(self.fontMetrics().horizontalAdvance(title) for title, _widget in self.pages.values())
+        self.navigation.setFixedWidth(longest + 6 * height)
         self.navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
         center = QWidget()
         row = QHBoxLayout(center)
@@ -79,7 +85,8 @@ class Window(QMainWindow):
             palette = QPalette()
             color, role = themes.THEMES[name], QPalette.ColorRole
             for roles, key in (((role.Window, role.Base, role.AlternateBase, role.Button, role.ToolTipBase, role.HighlightedText), "background"),
-                               ((role.WindowText, role.Text, role.ButtonText, role.ToolTipText, role.PlaceholderText, role.BrightText), "ink"),
+                               ((role.WindowText, role.Text, role.ButtonText, role.ToolTipText, role.BrightText), "ink"),
+                               ((role.PlaceholderText,), "gray"),
                                ((role.Mid, role.Dark, role.Light, role.Midlight), "line"), ((role.Highlight, role.Link, role.Accent), "breath")):
                 for one in roles:
                     palette.setColor(one, color[key])

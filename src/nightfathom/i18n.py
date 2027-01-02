@@ -1,6 +1,6 @@
 """Translations. The English text in the code is the key, locales/<language>.json holds the other languages.
 
-To add a language, copy locales/de.json, translate the right-hand side and adjust "formats". Nothing else is needed.
+To add a language, copy locales/de.json, translate the right-hand side and adjust "name" and "formats". Nothing else is needed.
 """
 
 from __future__ import annotations
@@ -25,6 +25,11 @@ _active = {"language": "en", "texts": {}, "formats": ENGLISH}
 
 def languages() -> list[str]:
     return ["en", *sorted(file.stem for file in FOLDER.glob("*.json"))]
+
+
+def language_name(code: str) -> str:
+    """What the language calls itself."""
+    return "English" if code == "en" else json.loads((FOLDER / f"{code}.json").read_text(encoding="utf-8")).get("name", code)
 
 
 def system_language() -> str:

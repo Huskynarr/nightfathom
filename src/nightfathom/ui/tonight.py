@@ -68,10 +68,11 @@ class Tonight(QWidget):
         self.messages = QPlainTextEdit(readOnly=True)
         self.messages.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self.messages.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.messages.setPlaceholderText(_("Here you can read along what happens at night."))
         QVBoxLayout(box).addWidget(self.messages)
         layout.addWidget(box, 1)
 
-        in_background(self, schedule.current, self._show_schedule)
+        in_background(window, schedule.current, self._show_schedule)
         timer = QTimer(self, interval=1000)
         timer.timeout.connect(self.refresh)
         timer.start()
@@ -159,4 +160,4 @@ class Tonight(QWidget):
             schedule.turn_on(clock) if on else schedule.turn_off()
             return schedule.current()
 
-        in_background(self, work, self._show_schedule)
+        in_background(self._window, work, self._show_schedule)
