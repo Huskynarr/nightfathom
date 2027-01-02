@@ -55,6 +55,13 @@ def language() -> str:
     return _active["language"]
 
 
+def characters() -> set[str]:
+    """What a font needs for texts in this language, and the letters of Western Europe in any case."""
+    formats = _active["formats"]
+    words = (*_active["texts"].values(), *formats["weekdays"], *formats["months"], "ÄÖÜäöüßàçéèêñåæøł–…×·")
+    return {c for word in words for c in word if not c.isspace()}
+
+
 def _(text: str, /, **values) -> str:
     translated = _active["texts"].get(text, text)
     return translated.format(**values) if values else translated

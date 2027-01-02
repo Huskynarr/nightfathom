@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from nightfathom.analysis import DREAM_PERCENT, smooth, smooth_in_bed
-from nightfathom.i18n import _, date, number, percent
+from nightfathom.i18n import _, characters, date, number, percent
 from nightfathom.page import bed_clock, hours, in_bed, moment
 from nightfathom.storage import runs
 
@@ -316,9 +316,17 @@ def slides_for(r: dict) -> list[Slide]:
 
 # ------------------------------------------------------------------ PDF and images
 def _font() -> str:
+    """The first of these fonts that has all characters. What a computer finds under a name can be a fragment of the real font,
+    and then there would be boxes instead of umlauts. DejaVu Sans comes with Matplotlib."""
     from matplotlib import font_manager
-    installed = {font.name for font in font_manager.fontManager.ttflist}
-    return next((name for name in ("Segoe UI", "Arial", "Liberation Sans") if name in installed), "DejaVu Sans")
+    fonts = font_manager.fontManager
+    installed = {font.name for font in fonts.ttflist}
+
+    def complete(name):
+        files = (fonts.findfont(font_manager.FontProperties(family=name, weight=weight)) for weight in ("normal", "bold"))
+        return all(font_manager.get_font(file).get_char_index(ord(c)) for file in files for c in characters())
+
+    return next((name for name in ("Segoe UI", "Arial", "Liberation Sans") if name in installed and complete(name)), "DejaVu Sans")
 
 
 def _wrap(text, width, size, bold, family) -> list[str]:

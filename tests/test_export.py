@@ -1,5 +1,7 @@
+import copy
 import csv
 import shutil
+import string
 import sys
 from dataclasses import replace
 
@@ -29,6 +31,29 @@ def own_copy(recorded, night, tmp_path, monkeypatch):
     s = replace(s, folder=tmp_path / "ssd", fallback=tmp_path / "ssd")
     save(s)
     return s, copy
+
+
+def test_fragment_of_a_font_is_not_used(tmp_path, monkeypatch):
+    """There are computers on which "Segoe UI" leads to a font without umlauts."""
+    from fontTools import subset, ttLib
+    from matplotlib import font_manager
+
+    font = ttLib.TTFont(f"{matplotlib.get_data_path()}/fonts/ttf/DejaVuSansMono.ttf")
+    fragment = subset.Subsetter()
+    fragment.populate(text=string.printable)
+    fragment.subset(font)
+    for record in font["name"].names:
+        if record.nameID in (1, 16):
+            record.string = "Segoe UI"
+    font.save(tmp_path / "fragment.ttf")
+
+    fonts = copy.copy(font_manager.fontManager)
+    fonts.ttflist = [entry for entry in fonts.ttflist if entry.name != "Segoe UI"]
+    monkeypatch.setattr(font_manager, "fontManager", fonts)
+    before = slides._font()
+    fonts.addfont(str(tmp_path / "fragment.ttf"))
+    assert "Segoe UI" in {entry.name for entry in fonts.ttflist}
+    assert slides._font() == before != "Segoe UI"
 
 
 def texts(deck):
