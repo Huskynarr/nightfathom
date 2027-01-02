@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.14.0] - 2027-01-02
+
 ### Added
 - The page About in the window: version, source code, authors, license, and all dependencies with their versions and licenses. One
   button copies the versions for a bug report.
@@ -85,7 +87,8 @@ First version, still under the name Tiefschlaf.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Huskynarr/nightfathom/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Huskynarr/nightfathom/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Huskynarr/nightfathom/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...v0.11.0
