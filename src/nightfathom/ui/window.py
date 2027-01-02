@@ -12,6 +12,8 @@ from nightfathom import __version__, i18n, themes
 from nightfathom.analysis import analyzed_nights
 from nightfathom.i18n import _
 from nightfathom.settings import load, save
+from nightfathom.ui.camera import Camera
+from nightfathom.ui.nights import Nights
 from nightfathom.ui.tonight import Tonight
 from nightfathom.ui.tools import Commands
 
@@ -45,7 +47,7 @@ class Window(QMainWindow):
         self._version.setText(_("Nightfathom {version}, not a medical device", version=__version__))
         self._show_busy("")
 
-        self.pages = {"tonight": (_("Tonight"), Tonight(self))}
+        self.pages = {"tonight": (_("Tonight"), Tonight(self)), "nights": (_("Nights"), Nights(self)), "camera": (_("Camera"), Camera(self))}
         self.navigation, self._stack = QListWidget(), QStackedWidget()
         self.navigation.setAccessibleName(_("Pages"))
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -113,6 +115,7 @@ class Window(QMainWindow):
 
     def closeEvent(self, event):
         self.commands.stop()
+        self.pages["camera"][1].stop()
         for thread in self.findChildren(QThread):
             thread.requestInterruption()
             thread.wait(5000)

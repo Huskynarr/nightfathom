@@ -113,10 +113,12 @@ class Kinect:
                 pass
 
 
-def new_camera():
-    """The Kinect, or a simulated one if NIGHTFATHOM_CAMERA says so (for tests, and for trying things out without a camera)."""
+def new_camera(live=False):
+    """The Kinect, or a simulated one if NIGHTFATHOM_CAMERA says so (for tests, and for trying things out without a camera).
+
+    live: even the simulated one runs in real time."""
     kind = os.environ.get("NIGHTFATHOM_CAMERA")
     if kind:
         from nightfathom.simulation import simulated
-        return simulated(kind)
+        return simulated("live" if live else kind)
     return Kinect()

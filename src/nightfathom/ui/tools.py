@@ -7,8 +7,8 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QProcess, QRectF, QSize, Qt, QThread, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtCore import QObject, QProcess, QRectF, QSize, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QColor, QDesktopServices, QPainter
 from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QWidget
 
 from nightfathom import themes
@@ -31,6 +31,11 @@ def start_night(command: str) -> subprocess.Popen:
                else {"start_new_session": True})
     return subprocess.Popen([python(window=True), "-m", "nightfathom", command], stdin=subprocess.DEVNULL,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+
+
+def open_file(path: Path):
+    """In the program that the system has for it: browser, PowerPoint, file manager."""
+    QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
 
 
 class Commands(QObject):
