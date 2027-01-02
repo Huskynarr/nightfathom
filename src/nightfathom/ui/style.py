@@ -39,8 +39,11 @@ class Outlined(QProxyStyle):
 
 
 class Look:
+    native = None                                        # name of the style that Qt chose for this system
+
     def __init__(self, app):
-        self._app, self._native, self.system = app, app.style().name(), None
+        self._app, self.system = app, None
+        Look.native = Look.native or app.style().name()
 
     def update(self):
         name, scheme, role = themes.chosen(), Qt.ColorScheme, QPalette.ColorRole
@@ -49,8 +52,8 @@ class Look:
             # Qt misses some of the ways in which GNOME can be dark, and it does not try in Windows 10. It knows the contrast modes of Windows
             if self.system == "dark" or (self.system.startswith("contrast") and sys.platform != "win32"):
                 name = self.system
-        if self._app.style().name() != self._native:
-            self._app.setStyle(self._native)
+        if self._app.style().name() != self.native:
+            self._app.setStyle(self.native)
         self._app.setPalette(QPalette())
         self._app.styleHints().setColorScheme(scheme.Dark if name.endswith("dark") else scheme.Light if name.endswith("light") else scheme.Unknown)
         is_dark = self._app.palette().window().color().lightness() < 128
