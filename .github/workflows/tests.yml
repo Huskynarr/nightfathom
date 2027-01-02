@@ -75,6 +75,13 @@ jobs:
           sudo loginctl enable-linger "$USER"
           echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
       - run: bash tests/cli/smoke.sh
+      - name: Microsoft's Kinect library fits this system (only a rehearsal, nothing is installed)
+        run: |
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get install -qy wget
+          URL=$(python3 -c "import re; print(re.search('PACKAGE = .(.*).', open('src/nightfathom/kinect_linux.py').read())[1])")
+          wget -q "$URL"
+          $SUDO apt-get install --simulate "./$(basename "$URL")"
 
   no-sleep-data:
     runs-on: ubuntu-latest

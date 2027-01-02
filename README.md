@@ -6,7 +6,8 @@
 [![Release](https://img.shields.io/github/v/release/Huskynarr/nightfathom?sort=semver&label=release)](https://github.com/Huskynarr/nightfathom/releases/latest)
 [![Download ZIP](https://img.shields.io/badge/download-ZIP-blue.svg)](https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip)
 [![Python 3.9 to 3.14](https://img.shields.io/badge/Python-3.9%20%E2%80%93%203.14-blue.svg)](https://www.python.org/downloads/)
-[![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg)](#install)
+[![Windows 10, 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4.svg)](#windows-10-and-11)
+[![Debian, Ubuntu](https://img.shields.io/badge/Linux-Debian%20%7C%20Ubuntu-e95420.svg)](#debian-and-ubuntu)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Pull requests welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Maintainer: @Huskynarr](https://img.shields.io/badge/maintainer-%40Huskynarr-blue.svg)](https://github.com/Huskynarr)
@@ -26,7 +27,7 @@ understand it.*
 
 ## How a night works
 
-1. **In the evening** Windows starts the program at the time you chose. It waits until someone breathes in the bed.
+1. **In the evening** the computer starts the program at the time you chose. It waits until someone breathes in the bed.
 2. **At night** it stores a coarse grid of 40 × 36 distances, five times per second. That is about 15 MB per hour.
    A short trip to the bathroom does no harm.
 3. **In the morning**, from 5 a.m. on, it stops once the bed has been empty for 20 minutes, analyzes the night and updates the
@@ -42,12 +43,14 @@ everything that is kept of an image.
 
 ## Install
 
-You need an Azure Kinect DK with its power supply on a USB 3 port, Windows 10 or 11, and Python 3.9 to 3.14.
-Download [nightfathom.zip](https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip), unpack it and open a
-command prompt in that folder:
+You need an Azure Kinect DK with its power supply on a USB 3 port, and Python 3.9 to 3.14.
+
+### Windows 10 and 11
+
+Open PowerShell or the command prompt and run these lines one after the other:
 
 ```
-py -m pip install ".[camera,export]"
+py -m pip install "nightfathom[camera,export] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
 py -m nightfathom setup --folder D:/Sleep
 py -m nightfathom preview 60
 py -m nightfathom schedule 22:30
@@ -56,14 +59,35 @@ py -m nightfathom schedule 22:30
 - `setup` decides where the nights go. More settings are in `nightfathom.ini` in your home folder.
 - `preview 60` shows the depth image and gives you 60 seconds to lie down. A good view has your upper body in the middle of the
   image, 1 to 2 m away, seen at an angle from above, with nothing in between. The foot end or the side of the bed both work.
-- `schedule 22:30` starts every evening at 22:30 in the background. You have to be signed in to Windows, the screen may be off.
-  The PC stays awake until the night is analyzed. `schedule --off` turns the automatic start off again.
+- `schedule 22:30` starts every evening at 22:30 in the background. You have to be signed in, the screen may be off. The computer
+  stays awake until the night is analyzed. `schedule --off` turns the automatic start off again.
+
+If Python 3.15 or newer is installed as well, write `py -3.14` instead of `py`, because the camera package does not support it yet.
+
+### Debian and Ubuntu
+
+```
+sudo apt install pipx
+pipx install "nightfathom[export] @ https://github.com/Huskynarr/nightfathom/releases/latest/download/nightfathom.zip"
+pipx ensurepath
+```
+
+The Kinect also needs Microsoft's library and permission to use the camera:
+
+```
+wget https://packages.microsoft.com/ubuntu/18.04/prod/pool/main/libk/libk4a1.4/libk4a1.4_1.4.1_amd64.deb
+sudo apt install ./libk4a1.4_1.4.1_amd64.deb
+nightfathom udev | sudo tee /etc/udev/rules.d/70-azure-kinect.rules
+```
+
+Then plug in the camera again and open a new terminal. All commands are the same as in Windows, just without `py -m`, for example
+`nightfathom schedule 22:30`. The automatic start uses a systemd timer of your user, so no root rights are needed.
 
 ![Sketch: the camera stands at the foot of the bed and looks down at the upper body from 1 to 2 m away](docs/setup.svg)
 
-To try it without a camera, run `py -m pip install ".[export]"` and then `py -m nightfathom demo` (takes a few minutes).
+To try it without a camera, leave out the word `camera` and run `demo` (takes a few minutes).
 
-**Update:** Download the new version and run the line with `pip install` again. Your nights and settings stay as they are.
+**Update:** Run the line with `pip install` again, with pipx add `--force`. Your nights and settings stay as they are.
 
 ## Commands
 
@@ -80,7 +104,7 @@ To try it without a camera, run `py -m pip install ".[export]"` and then `py -m 
 | `watch FOLDER` | Import sleep stages from a Samsung Health export and compare them. |
 | `schedule 22:30` | Start automatically every evening, `--off` turns it off again. |
 
-Put `py -m nightfathom` in front of every command.
+Put `py -m nightfathom` in front of every command in Windows, and `nightfathom` in Linux.
 
 ## Export
 
@@ -100,11 +124,11 @@ of your choice with `--to C:/Users/you/Desktop`.
 
 ## Languages and appearance
 
-Messages, reports, overview and doctor's summary come in English and German. Nightfathom follows the language of Windows.
+Messages, reports, overview and doctor's summary come in English and German. Nightfathom follows the language of your system.
 `setup --language de` sets it by hand.
 
-Reports and overview come in light, dark and two high-contrast themes. They follow Windows as well, including its contrast
-themes. You can switch in the top right corner of the overview, or for everything with `setup --theme contrast-dark`
+Reports and overview come in light, dark and two high-contrast themes. They follow Windows, GNOME or KDE, including their high
+contrast. You can switch in the top right corner of the overview, or for everything with `setup --theme contrast-dark`
 (`auto`, `light`, `dark`, `contrast-light`, `contrast-dark`). The doctor's summary stays light because it is made for paper.
 
 To add a language, copy [`locales/de.json`](src/nightfathom/locales/de.json), translate the right-hand side and open a pull
@@ -143,7 +167,7 @@ Report, overview and doctor's summary then show the sleep stages of the watch as
 - It does not measure air flow, oxygen, pulse, brain waves or snoring.
 - It is made for one person. With two people in view it is unclear whose breathing is counted.
 - **What has been tested:** the analysis on two real nights of one person and on simulated nights, the automatic recording only
-  in the simulation so far.
+  in the simulation so far. In Linux everything has run with a simulated camera only, not with a real Kinect.
 
 ## Privacy
 

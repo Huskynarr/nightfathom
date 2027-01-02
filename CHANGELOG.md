@@ -6,11 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- Debian and Ubuntu: installation with pipx, automatic start with a systemd timer of your user, the computer stays awake during the
+  night, and reports follow dark mode and high contrast of GNOME and KDE. The Kinect is used through Microsoft's library `libk4a`,
+  and `udev` prints the rule that gives access to it. Tested with a simulated camera only
 - `status` shows what the running night is doing, when the next one starts, and the last result
 - `--no-open` keeps commands from opening their results in the browser
-- Linux: `schedule` starts every evening with a systemd timer, without root rights, and the computer stays awake during the night.
-  Q ends a recording in the terminal, too. Reports follow dark mode and high contrast of GNOME and KDE.
-  The Kinect is used through Microsoft's library `libk4a`, and `udev` prints the rule that gives access to it
+- Installation with a single line, without downloading and unpacking anything
 
 ### Changed
 - Only one night can run at a time, so that two programs do not fight for the camera

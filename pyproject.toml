@@ -15,6 +15,7 @@ classifiers = [
     "Natural Language :: English",
     "Natural Language :: German",
     "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
