@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-02
+
 ### Added
 - Recording coverage, missing time, longest gap and longest still stretch in the nightly table.
 - Typical bed and rise times and their variation in the overview command.
@@ -79,7 +81,8 @@ First version, still under the name Tiefschlaf.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Huskynarr/nightfathom/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Huskynarr/nightfathom/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Huskynarr/nightfathom/compare/4965d82...v0.10.0
