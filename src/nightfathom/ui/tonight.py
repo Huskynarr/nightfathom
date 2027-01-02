@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime
 
@@ -17,12 +18,13 @@ from nightfathom.ui.tools import Figures, in_background, label, start_night
 class Tonight(QWidget):
     def __init__(self, window):
         super().__init__()
-        self._window, self._process, self._asked, self._running, self._log_time = window, None, None, False, None
+        self._window, self._process, self._asked, self._running, self._log_time, self._log_size = window, None, None, False, None, 0
         layout = QVBoxLayout(self)
         self.state = label(size=1.8, bold=True)
         self.text = label(wrap=True)
-        layout.addWidget(self.state)
-        layout.addWidget(self.text)
+        self.hint = label(_("New here? First choose a folder under Settings, and align the camera under Camera."), bold=True, wrap=True)
+        for widget in (self.state, self.text, self.hint):
+            layout.addWidget(widget)
 
         self.start = QPushButton(_("Start the night"))
         self.start.clicked.connect(lambda: self._start("night"))
@@ -80,6 +82,8 @@ class Tonight(QWidget):
 
     # -------------------------------------------------------------- the night
     def _start(self, command):
+        file = self._log_file()
+        self._log_size = file.stat().st_size if file else 0
         self._process, self._asked = start_night(command), time.monotonic()
         self.refresh()
 
@@ -90,7 +94,9 @@ class Tonight(QWidget):
     def refresh(self):
         note = status.read()
         if self._process and self._process.poll() is not None:
-            self._process = None
+            failed, self._process = self._process.returncode, None
+            if failed:                                   # no camera, for example
+                QTimer.singleShot(0, self, self._tell_why)
         if note or not self._process:                    # from the click to the first sign of life
             self._asked = None
         starting = self._asked is not None and time.monotonic() - self._asked < 60
@@ -101,7 +107,9 @@ class Tonight(QWidget):
             "analyzing": (_("The night is being analyzed"), _("The report will be ready in one or two minutes.")),
             None: (_("No night is running"), _("Start it when you go to bed. It waits until someone breathes in the bed and ends by itself in the morning.")),
         }[note["state"] if note else "starting" if starting else None]
-        if note:
+        if note and note.get("problem"):
+            state, text = _("The camera does not work"), note["problem"] + "\n" + _("The night keeps trying and goes on as soon as it works.")
+        elif note:
             text += " " + _("You can close this window, the night goes on.")
             if "since" in note:
                 state += ", " + _("started at {time}", time=f"{datetime.fromisoformat(note['since']):%H:%M}")
@@ -118,9 +126,19 @@ class Tonight(QWidget):
         self._running = bool(note)
         self._show_messages()
 
+    def _log_file(self):
+        files = (folder / "nightfathom.log" for folder in (self._window.s.folder, self._window.s.fallback))
+        return next((file for file in files if file.exists()), None)
+
+    def _tell_why(self):
+        """The last message since the start. It can have several lines, and every message begins with the time."""
+        file = self._log_file()
+        news = file.read_bytes()[self._log_size:].decode("utf-8", "replace") if file else ""
+        message = re.split(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  ", news, flags=re.MULTILINE)[-1].strip()
+        self._window.problem(message or _("The night has ended without a message. In a terminal you can see more:") + "\nnightfathom night")
+
     def _show_messages(self):
-        file = next((folder / "nightfathom.log" for folder in (self._window.s.folder, self._window.s.fallback)
-                     if (folder / "nightfathom.log").exists()), None)
+        file = self._log_file()
         changed = file.stat().st_mtime if file else None
         if changed != self._log_time:
             self._log_time = changed
@@ -128,6 +146,7 @@ class Tonight(QWidget):
             self.messages.verticalScrollBar().setValue(self.messages.verticalScrollBar().maximum())
 
     def nights_changed(self, nights):
+        self.hint.setVisible(not nights)
         self.last_box.setVisible(bool(nights))
         if nights:
             self.figures.show_night(nights[-1][1])

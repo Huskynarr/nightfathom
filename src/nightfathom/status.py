@@ -12,7 +12,7 @@ _current = {}
 
 
 def note(valid_s=180, **news):
-    """Renew the note. news: state ("waiting", "recording" or "analyzing"), since, folder, message.
+    """Renew the note. news: state ("waiting", "recording" or "analyzing"), since, folder, message, and problem while the camera fails.
 
     After valid_s without a new one it does not count any more, for example after a power cut."""
     _current.update(news)

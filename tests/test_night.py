@@ -6,7 +6,7 @@ from datetime import datetime, time
 import pytest
 
 from conftest import at
-from nightfathom import night
+from nightfathom import night, status
 from nightfathom.night import next_time, record_night
 from nightfathom.settings import Settings
 from nightfathom.simulation import SimKinect
@@ -40,9 +40,26 @@ def test_whole_night(recorded):
 
 
 def test_camera_plugged_in_later(s):
-    messages = []
-    record_night(s, SimKinect(at("10:30"), in_bed=((500, 510),), outages=((0, 45),)), messages.append)
+    messages, problems = [], []
+
+    class Watched(SimKinect):
+        def read(self):
+            problems.append(status.read()["problem"])
+            return super().read()
+
+        def sleep(self, seconds):
+            problems.append(status.read()["problem"])
+            super().sleep(seconds)
+
+    record_night(s, Watched(at("10:30"), in_bed=((500, 510),), outages=((0, 45),)), messages.append)
     assert messages[:2] == ["simulated: the Kinect does not start", "Kinect connected, waiting for breathing in the bed"]
+    assert problems[0] == messages[0] and problems[-1] is None              # the window shows it
+
+
+def test_stop_while_the_camera_is_missing(s):
+    camera = SimKinect(at("10:30"), outages=((0, 45),))
+    camera.sleep = lambda seconds: (night.STOP_FILE.write_text(""), SimKinect.sleep(camera, seconds))
+    assert record_night(s, camera, lambda _text: None) is None and camera.now() < at("10:31")
 
 
 def test_long_absence_is_only_a_pause(tmp_path):
