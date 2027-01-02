@@ -23,3 +23,6 @@ __pycache__/
 .venv/
 build/
 dist/
+
+# Pictures of the tests in tests/desktop
+screenshots/
