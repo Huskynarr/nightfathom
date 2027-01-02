@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import configparser
+import filecmp
 import os
 from dataclasses import dataclass
 from datetime import datetime, time
@@ -64,7 +65,14 @@ def load(file: Path | None = None) -> Settings:
     if not file.exists() and old.exists():
         file = old
     ini = configparser.ConfigParser(interpolation=None)
-    ini.read(file, encoding="utf-8-sig")
+    try:
+        if file.exists():
+            with file.open(encoding="utf-8-sig") as source:
+                ini.read_file(source)
+    except (configparser.Error, UnicodeError, OSError) as error:
+        line = getattr(error, "lineno", None)
+        location = f"{file}:{line}" if line else str(file)
+        raise SystemExit(_("Cannot read settings at {location}. Check the file before running setup.", location=location)) from error
     path = lambda text: Path(text).expanduser()
     fields = {
         "language": ("general", "language", lambda text: _one_of(text, language_names())),
@@ -83,6 +91,10 @@ def load(file: Path | None = None) -> Settings:
         if text:
             try:
                 found[field] = convert(text)
+                if field == "empty_minutes" and found[field] < 1:
+                    found[field] = Settings().empty_minutes
+                    print(_("{file}: using {minutes} minutes because empty_minutes must be positive.",
+                            file=file, minutes=found[field]))
             except ValueError as error:
                 raise SystemExit(_("{file}: I do not understand {name} = {text}.", file=file, name=name, text=text) + f" {error}")
     return Settings(**found)
@@ -138,4 +150,26 @@ def target_folder(s: Settings, say=print) -> Path:
 def all_nights(s: Settings) -> list[Path]:
     """All recording folders, oldest first. Their names begin with date and time."""
     folders = {file.parent.name: file.parent for base in (s.fallback, s.folder) for file in base.glob("*/info.json")}
-    return [folders[name] for name in sorted(folders)]
+    def copied_at(path):
+        stat = path.stat()
+        return max(stat.st_mtime_ns, stat.st_ctime_ns)
+
+    visible = []
+    for name in sorted(folders):
+        folder = folders[name]
+        original, marker, _suffix = name.partition("_recovered")
+        if marker and folder.parent == s.fallback:
+            parts = list(folder.glob("part_*.npz"))
+            if not parts:
+                continue
+            main = s.folder / original
+            # Keep both until every rescued part has been copied and the main report regenerated.
+            try:
+                updated = (main / "result.json").stat().st_mtime_ns
+                if all(updated >= copied_at(main / p.name) and
+                       filecmp.cmp(p, main / p.name, shallow=False) for p in parts):
+                    continue
+            except OSError:
+                pass
+        visible.append(folder)
+    return visible

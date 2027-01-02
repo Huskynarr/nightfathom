@@ -9,7 +9,7 @@ from pathlib import Path
 from nightfathom import slides, themes
 from nightfathom.analysis import analyzed_nights
 from nightfathom.i18n import _, csv_delimiter, number
-from nightfathom.page import evening_of, in_bed
+from nightfathom.page import bed_clock, evening_of
 from nightfathom.settings import Settings, target_folder
 
 PRESENTATIONS = ("pptx", "pdf", "png")
@@ -34,7 +34,7 @@ def write_presentation(folder: Path, r: dict, formats=("pptx", "pdf"), theme=Non
     """Write the slides of a night, next to its report or into the folder target. Dark unless a theme was chosen."""
     color = themes.THEMES[theme or ("dark" if themes.chosen() == "auto" else themes.chosen())]
     deck = slides.slides_for(r)
-    base = target / f"{evening_of(r):%Y-%m-%d} presentation" if target else folder / "presentation"
+    base = target / f"{folder.resolve().name} presentation" if target else folder / "presentation"
     base.parent.mkdir(parents=True, exist_ok=True)
     files = []
     for kind in formats:
@@ -60,8 +60,8 @@ def write_table(s: Settings, target: Path | None = None, say=print) -> Path | No
     decimal = lambda value: "" if value is None else number(value)
     columns = (
         (_("evening"), lambda r: f"{evening_of(r):%Y-%m-%d}"),
-        (_("in bed from"), lambda r: f"{in_bed(r)[0]:%H:%M}"),
-        (_("in bed until"), lambda r: f"{in_bed(r)[1]:%H:%M}"),
+        (_("in bed from"), lambda r: f"{bed_clock(r)[0]:%H:%M}"),
+        (_("in bed until"), lambda r: f"{bed_clock(r)[1]:%H:%M}"),
         (_("minutes in bed"), lambda r: plain(r["in_bed_min"])),
         (_("calm in %"), lambda r: plain(r["calm_percent"])),
         (_("larger movements"), lambda r: plain(r["movements"])),
@@ -76,6 +76,10 @@ def write_table(s: Settings, target: Path | None = None, say=print) -> Path | No
         (_("REM phases of the watch"), lambda r: plain(r["watch"] and r["watch"]["rem_phases"])),
         (_("of these found"), lambda r: plain(r["watch"] and r["watch"]["rem_found"])),
         (_("breathing signal in %"), lambda r: plain(r["signal_percent"])),
+        (_("recording coverage in %"), lambda r: number(r["coverage_percent"], 2) if "coverage_percent" in r else ""),
+        (_("missing time in s"), lambda r: decimal(r.get("missing_s"))),
+        (_("longest gap in s"), lambda r: decimal(r.get("longest_gap_s"))),
+        (_("longest still stretch in s"), lambda r: plain(r.get("longest_still_s"))),
         (_("folder"), lambda r: r["recording"]),
     )
     file = (target or target_folder(s, say)) / "nights.csv"

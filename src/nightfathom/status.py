@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import sys
 import time
+from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 FILE = Path.home() / ".nightfathom-status"
@@ -41,4 +45,34 @@ def read() -> dict | None:
         found = json.loads(FILE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return found if found.get("valid_until", 0) > time.time() else None
+    if not isinstance(found, dict) or found.get("state") not in ("waiting", "recording", "analyzing"):
+        return None
+    try:
+        until = float(found["valid_until"])
+        if "since" in found:
+            datetime.fromisoformat(found["since"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    return found if math.isfinite(until) and until > time.time() else None
+
+
+@contextmanager
+def exclusive():
+    """The OS releases this lock even when recording is interrupted by a crash."""
+    with FILE.with_suffix(".lock").open("a+b") as lock:
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                lock.seek(0)
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        except PermissionError:
+            if sys.platform != "win32":
+                raise
+            yield False
+        else:
+            yield True

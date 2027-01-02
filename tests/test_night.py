@@ -3,6 +3,7 @@ import sys
 import time as time_module
 from datetime import datetime, time
 
+import numpy as np
 import pytest
 
 from conftest import at
@@ -23,7 +24,7 @@ def test_nobody_there(s):
     camera = SimKinect(at("11:00"), in_bed=((500, 510),))
     assert record_night(s, camera, messages.append) is None
     assert not s.folder.exists() and "Nobody" in messages[-1]
-    assert camera.now() == pytest.approx(at("12:00"), abs=1)                # noon is the latest end
+    assert camera.now() == pytest.approx(at("12:00"), abs=1, rel=0)                # noon is the latest end
 
 
 def test_whole_night(recorded):
@@ -135,3 +136,131 @@ night.record_night(Settings(folder=Path({str(tmp_path)!r})), Slow({at("20:00")},
         pass
     _pid, result = os.waitpid(child, 0)
     assert result == 0 and "press Q" in text and "Stopped by hand" in text and "Recording finished" in text
+
+
+
+def test_empty_after_pause_ends_at_earliest_end(s, monkeypatch):
+    watcher = night.Watcher(s, at("04:30"))
+    grid = np.zeros(night.GRID, dtype=np.uint16)
+    quality = iter([1, 1, 1] + [0] * 100)
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: next(quality))
+    at_start = at("04:30")
+    events = []
+    for i in range(33 * 60 * night.FPS):
+        event = watcher.frame(at_start + i / night.FPS, grid)
+        if event:
+            events.append(event)
+            if event == "done":
+                break
+    assert events == ["start", "pause", "done"]
+    assert at("05:00") <= at_start + i / night.FPS <= at("05:02") + night.CHECK_S
+
+
+def test_disconnect_discards_old_breathing_hits(s, monkeypatch):
+    start = at("22:00")
+    watcher = night.Watcher(s, start)
+    grid = np.zeros(night.GRID, np.uint16)
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: 1.0)
+    for i in range(95 * night.FPS):
+        assert watcher.frame(start + i / night.FPS, grid) is None
+    assert watcher.frame(start + 300, grid) is None
+    assert watcher.state == "waiting"
+    assert len(watcher.lead) == 1
+
+
+def test_retries_respect_recording_limit(s):
+    camera = SimKinect(at("20:00"), outages=((0, 5),))
+    assert record_night(s, camera, at_once=True, minutes=0.255) is None
+    assert camera.now() == at("20:00") + 15.3
+
+
+def test_return_just_before_cutoff(s, monkeypatch):
+    start = at("04:20")
+    watcher = night.Watcher(s, start)
+    grid = np.zeros(night.GRID, np.uint16)
+    events = []
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: float(now < at("04:25") or now >= at("05:01")))
+    for i in range(44 * 60 * night.FPS):
+        now = start + i / night.FPS
+        event = watcher.frame(now, grid)
+        if event:
+            events.append(event)
+    assert events == ["start", "pause", "start"]
+
+
+def test_timed_recording_crosses_noon(s):
+    camera = SimKinect(at("11:59"))
+    record_night(s, camera, at_once=True, minutes=2)
+    assert camera.now() == pytest.approx(at("12:01"), abs=1, rel=0)
+
+
+def test_disconnect_does_not_count_as_an_empty_bed(s, monkeypatch):
+    watcher = night.Watcher(s, at("04:00"))
+    grid = np.zeros(night.GRID, np.uint16)
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: 0.5)
+    for start in [at("04:20"), at("05:10")]:
+        for index in range(3 * 60 * night.FPS):
+            assert watcher.frame(start + index / night.FPS, grid) not in ("pause", "done")
+        assert watcher.state == "recording"
+
+
+def test_return_during_camera_gap_gets_fresh_checks(s, monkeypatch):
+    watcher = night.Watcher(s, at("04:00"))
+    grid = np.zeros(night.GRID, np.uint16)
+    quality = 1.0
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: quality)
+    events = []
+    for start, duration, signal in [(at("04:00"), 1800, lambda seconds: seconds < 180),
+                                    (at("05:05"), 160, lambda seconds: seconds >= 75)]:
+        for index in range(duration * night.FPS):
+            quality = float(signal(index / night.FPS))
+            event = watcher.frame(start + index / night.FPS, grid)
+            if event:
+                events.append(event)
+    assert events == ["start", "pause", "start"]
+
+
+def test_repeated_dropouts_preserve_observed_empty_time(s, monkeypatch):
+    start = at("04:00")
+    watcher = night.Watcher(s, start)
+    grid = np.zeros(night.GRID, np.uint16)
+    monkeypatch.setattr(night, "breathing_quality", lambda *args: float(i < 300 * night.FPS))
+    events = []
+    for i in range(64 * 60 * night.FPS):
+        if i % (900 * night.FPS) < 5 * night.FPS:
+            continue
+        event = watcher.frame(start + i / night.FPS, grid)
+        if event:
+            events.append(event)
+        if event == "done":
+            break
+    assert events == ["start", "pause", "done"]
+
+
+def test_temporary_lock_after_return_to_bed(tmp_path, monkeypatch):
+    s = Settings(folder=tmp_path, fallback=tmp_path, empty_minutes=2)
+    start = at("22:00")
+    camera = SimKinect(start)
+    grid = np.zeros(night.GRID, np.uint16)
+
+    def read():
+        camera.sleep(1 / night.FPS)
+        return grid
+
+    monkeypatch.setattr(camera, "read", read)
+    monkeypatch.setattr(night, "should_stop", lambda: False)
+    monkeypatch.setattr(night, "breathing_quality",
+                        lambda *args: float(not 300 < camera.now() - start < 1500))
+    save = np.savez_compressed
+    failures = []
+
+    def locked(*args, **kwargs):
+        if camera.now() - start > 1500 and (not failures or camera.now() - failures[0] < 3):
+            failures.append(camera.now())
+            raise PermissionError("locked")
+        save(*args, **kwargs)
+
+    monkeypatch.setattr(np, "savez_compressed", locked)
+    record_night(s, camera, minutes=32)
+    assert len(failures) == 1
+    assert camera.now() - start >= 32 * 60

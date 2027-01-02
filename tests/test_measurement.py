@@ -49,3 +49,11 @@ def test_pauses():
     pauses = find_pauses(x, FPS, GRID, allowed_tiles(WHOLE_IMAGE), area)
     assert [round((20 * 60 + start) / 60) for start, _duration in pauses] == [24, 35]      # 7 s are too short
     assert [duration for _start, duration in pauses] == pytest.approx([12, 20], abs=3)
+
+
+def test_pause_stays_within_the_measured_samples():
+    from nightfathom.pauses import _still
+
+    signal = np.r_[np.sin(np.arange(20 * FPS) * 2 * np.pi / (3 * FPS)), np.zeros(10 * FPS)]
+    [(start, duration)] = _still(signal, 20 * FPS, FPS, at_edge=True)
+    assert start + duration == pytest.approx(len(signal) / FPS)

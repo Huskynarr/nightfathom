@@ -6,6 +6,7 @@ import csv
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import numpy as np
 
@@ -78,17 +79,24 @@ def smooth(values, k=8):
                      for i in range(len(values))])
 
 
+def smooth_in_bed(values, in_bed):
+    smoothed = np.full(len(values), np.nan)
+    for start, end in runs(in_bed):
+        smoothed[start:end] = smooth(values[start:end])
+    return smoothed
+
+
 def likely_dreams(variation, status):
     """Phases of steadily irregular breathing as [(first segment, end), ...]. An estimate, not a measurement."""
     in_bed = np.flatnonzero(status != EMPTY)
     if not len(in_bed):
         return []
-    smoothed = smooth(variation)
+    smoothed = smooth_in_bed(variation, status != EMPTY)
     phases = []
     for a, b in runs((smoothed >= DREAM_PERCENT) & (status != EMPTY)):
         if b - a < 8 or a < in_bed[0] + 60:              # too short, or still falling asleep in the first half hour
             continue
-        if phases and a - phases[-1][1] <= 20:           # less than 10 min apart belongs together
+        if phases and a - phases[-1][1] <= 20 and np.all(status[phases[-1][1]:a] != EMPTY):
             phases[-1] = (phases[-1][0], b)
         else:
             phases.append((a, b))
@@ -106,6 +114,30 @@ def twitches_in_series(area) -> list[int]:
             series = []
         series.append(t)
     return [int(t) for s in [*all_series, series] if len(s) >= 4 for t in s]
+
+
+def movement_events(area, in_bed):
+    movements, twitches = 0, []
+    for a, b in runs(in_bed):
+        part = area[a * SEGMENT:b * SEGMENT]
+        active = np.convolve(part >= MOVE_DM2, np.ones(5), "same") > 0
+        movements += sum(part[i:j].max() >= LARGE_DM2 for i, j in runs(active))
+        twitches.extend(a * SEGMENT + t for t in twitches_in_series(part))
+    return movements, twitches
+
+
+def recording_quality(present, fps, in_bed, moving_s):
+    """Count gaps after interpolation. Only complete, occupied segments count as still."""
+    complete = present[:len(in_bed) * SEGMENT * fps].reshape(len(in_bed), -1).all(axis=1)
+    still = complete & in_bed & (moving_s == 0)
+    best = max(runs(still), key=lambda pair: pair[1] - pair[0], default=None)
+    return {
+        "coverage_percent": round(100 * float(present.mean()), 2),
+        "missing_s": round(int((~present).sum()) / fps, 1),
+        "longest_gap_s": round(max((b - a for a, b in runs(~present)), default=0) / fps, 1),
+        "longest_still_s": (best[1] - best[0]) * SEGMENT if best else 0,
+        "still_segments": list(best) if best else None,
+    }
 
 
 def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
@@ -126,23 +158,24 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
     breathes = ~np.isnan(rate)
     status = status_per_segment(D, present, fps, dm2 * allowed, breathes, moving_s)
     in_bed = status != EMPTY
+    if watch_stages:
+        watch_stages = [p for p in watch_stages if p["end"] > t0 and p["start"] < t0 + n * SEGMENT]
     hours = in_bed.sum() * SEGMENT / 3600
 
-    active = np.convolve(area >= MOVE_DM2, np.ones(5), "same") > 0         # breaks of up to 5 s belong to the same movement
-    movements = sum(area[a:b].max() >= LARGE_DM2 for a, b in runs(active))
+    movements, twitches = movement_events(area, in_bed)
     pauses = [(start, duration) for start, duration in find_pauses(D, fps, shape, allowed, area)
               if start // SEGMENT < n and in_bed[int(start // SEGMENT)]]
     dreams = likely_dreams(variation, status)
     began = datetime.fromtimestamp(t0).astimezone()      # counted from here on: no jump when daylight saving time changes
     text = lambda seconds: (began + timedelta(seconds=seconds)).isoformat(timespec="seconds")
     rounded = lambda value: None if not np.isfinite(value) else round(float(value), 1)
-    twitches = twitches_in_series(area)
     hits = tiles[breathes].mean(axis=0) if breathes.any() else np.zeros(D.shape[1])
     percentile = lambda q: rounded(np.nanpercentile(rate, q)) if breathes.any() else None
     fives = range(0, n, 10)                              # course for overview and doctor's sheet: one value per 5 minutes
 
     result = {
         "version": __version__, "recording": folder.name, "segment_s": SEGMENT,
+        **recording_quality(present, fps, in_bed, moving_s),
         "start": text(0), "end": text(n * SEGMENT),
         "in_bed_min": round(hours * 60), "calm_min": round((status == CALM).sum() * SEGMENT / 60),
         "calm_percent": round(100 * (status == CALM).sum() / max(in_bed.sum(), 1)),
@@ -161,8 +194,13 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
         "map": {"distance_mm": distance.reshape(shape).round().astype(int).tolist(),
                 "breathing_percent": (100 * hits).reshape(shape).round().astype(int).tolist()},
     }
-    (folder / "result.json").write_text("{\n" + ",\n".join(
-        f"{json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}" for key, value in result.items()) + "\n}\n", encoding="utf-8")
+    clock_change = began.utcoffset() != datetime.fromtimestamp(t0 + n * SEGMENT).astimezone().utcoffset()
+    if clock_change and in_bed.any():
+        occupied = np.flatnonzero(in_bed)
+        result["local_bed_times"] = [
+            datetime.fromtimestamp(t0 + int(i) * SEGMENT).astimezone().isoformat(timespec="seconds")
+            for i in (occupied[0], occupied[-1] + 1)]
+    _write_result(folder, result)
 
     cell = lambda value, digits=1: number(value, digits) if np.isfinite(value) else ""
     words = {CALM: _("calm"), RESTLESS: _("restless"), EMPTY: _("empty or no data")}
@@ -171,19 +209,52 @@ def analyze(folder: Path, s: Settings, watch_stages=None, say=print) -> dict:
         writer.writerow([_("time"), _("status"), _("breaths per minute"), _("variation of breath intervals in %"),
                          _("seconds with movement")])
         for i in range(n):
-            writer.writerow([f"{began + timedelta(seconds=i * SEGMENT):%Y-%m-%d %H:%M:%S}", words[status[i]],
+            stamp = datetime.fromtimestamp(t0 + i * SEGMENT).astimezone().isoformat(" ", timespec="seconds") if clock_change else (
+                began + timedelta(seconds=i * SEGMENT)).strftime("%Y-%m-%d %H:%M:%S")
+            writer.writerow([stamp, words[status[i]],
                              cell(rate[i]), cell(variation[i], 0), moving_s[i]])
 
-    draw(folder / "report.png", result, t0, status, moving_s, rate, variation, smooth(variation),
+    draw(folder / "report.png", result, t0, status, moving_s, rate, variation, smooth_in_bed(variation, in_bed),
          distance.reshape(shape), hits.reshape(shape), s.area, watch_stages)
     return result
 
 
+def _write_result(folder, result):
+    # Keep temporary health data private and on the same volume for atomic replacement.
+    path = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=folder, prefix=".result-", suffix=".tmp",
+                                delete=False) as pending:
+            path = Path(pending.name)
+            pending.write("{\n" + ",\n".join(
+                f"{json.dumps(key)}: {json.dumps(value, ensure_ascii=False)}" for key, value in result.items()) + "\n}\n")
+        path.replace(folder / "result.json")
+    finally:
+        if path is not None:
+            path.unlink(missing_ok=True)
+
+
 def load_result(folder: Path) -> dict | None:
     file = Path(folder) / "result.json"
-    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else None
+    try:
+        result = json.loads(file.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except ValueError:
+        print(_("{file} is damaged and will be skipped.", file=file))
+        return None
+    return result if isinstance(result, dict) and "in_bed_min" in result else None
 
 
 def analyzed_nights(s: Settings) -> list[tuple[Path, dict]]:
     """(folder, result) of all analyzed nights with at least one hour in bed, oldest first."""
-    return [(folder, r) for folder in all_nights(s) if (r := load_result(folder)) and r["in_bed_min"] >= 60]
+    found = []
+    for folder in all_nights(s):
+        result = load_result(folder)
+        # A reconnected drive can have the first parts but no analysis yet.
+        rescue = s.fallback / folder.name
+        if result is None and rescue != folder and (rescue / "info.json").is_file():
+            folder, result = rescue, load_result(rescue)
+        if result and result["in_bed_min"] >= 60:
+            found.append((folder, result))
+    return found

@@ -9,11 +9,15 @@ from __future__ import annotations
 import csv
 import io
 import zipfile
+import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
 
+from nightfathom.i18n import _
+
+IMPORT_ERRORS = (OSError, ValueError, OverflowError, csv.Error, zipfile.BadZipFile, zlib.error, RuntimeError, EOFError)
 STAGES = {"40001": "awake", "40002": "light", "40003": "deep", "40004": "rem"}
 PATTERN = "com.samsung.health.sleep_stage."
 
@@ -27,12 +31,22 @@ def _tables(path: Path):
     else:
         zips, csvs = sorted(path.rglob("*samsunghealth*.zip")), sorted(path.rglob(PATTERN + "*csv"))
     for file in csvs:
-        yield file.read_text(encoding="utf-8-sig")
+        try:
+            yield file.read_text(encoding="utf-8-sig")
+        except IMPORT_ERRORS as error:
+            if path.is_file():
+                raise
+            print(_("I cannot read the watch export ({error})", error=f"{type(error).__name__}: {file.name}"))
     for file in zips:
-        with zipfile.ZipFile(file) as z:
-            for name in z.namelist():
-                if PATTERN in name and name.lower().endswith(".csv"):
-                    yield z.read(name).decode("utf-8-sig")
+        try:
+            with zipfile.ZipFile(file) as z:
+                for name in z.namelist():
+                    if PATTERN in name and name.lower().endswith(".csv"):
+                        yield z.read(name).decode("utf-8-sig")
+        except IMPORT_ERRORS as error:
+            if path.is_file():
+                raise
+            print(_("I cannot read the watch export ({error})", error=f"{type(error).__name__}: {file.name}"))
 
 
 def _timestamp(text: str) -> float:
@@ -46,6 +60,8 @@ def _timestamp(text: str) -> float:
 def read_export(path: Path, start: float = 0, end: float = float("inf")) -> list[dict]:
     """Sleep stages between start and end: [{"stage": "rem", "start": timestamp, "end": timestamp}, ...]."""
     stages = {}
+    invalid = None
+    valid_rows = False
     for text in _tables(Path(path)):
         rows = list(csv.reader(io.StringIO(text)))
         # The first line usually names the kind of data, the column names follow (some with com.samsung... in front)
@@ -53,15 +69,26 @@ def read_export(path: Path, start: float = 0, end: float = float("inf")) -> list
         if head is None:
             continue
         column = {name.split(".")[-1]: i for i, name in enumerate(rows[head])}
+        if not {"start_time", "end_time", "stage"} <= column.keys():
+            continue
         for row in rows[head + 1:]:
             if len(row) <= max(column["start_time"], column["end_time"], column["stage"]):
                 continue
             stage = STAGES.get(row[column["stage"]].strip())
             a, b = (row[column[name]].strip() for name in ("start_time", "end_time"))
             if stage and a and b:
-                a, b = _timestamp(a), _timestamp(b)
+                try:
+                    a, b = _timestamp(a), _timestamp(b)
+                except (ValueError, OverflowError) as error:
+                    invalid = error
+                    continue
+                if b <= a:
+                    continue
+                valid_rows = True
                 if b > start and a < end:
                     stages[a, b] = {"stage": stage, "start": a, "end": b}      # the same entry from several exports
+    if invalid and not valid_rows:
+        raise invalid
     return [stages[key] for key in sorted(stages)]
 
 
@@ -88,7 +115,7 @@ def compare(stages: list[dict], dreams: list[tuple], in_bed, t0: float, segment:
     for p in stages:
         if p["stage"] == "rem":
             if phases and p["start"] - phases[-1][1] <= 15 * 60:
-                phases[-1][1] = p["end"]
+                phases[-1][1] = max(phases[-1][1], p["end"])
             else:
                 phases.append([p["start"], p["end"]])
     offsets = []

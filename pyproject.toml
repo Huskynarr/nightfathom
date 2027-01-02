@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nightfathom"
-description = "Contactless sleep tracking with an Azure Kinect: breathing, movement and likely REM sleep from depth data, no images stored"
+description = "Contactless sleep tracking with an Azure Kinect: breathing, movement and likely REM sleep from depth data, no camera images stored during nightly recording"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

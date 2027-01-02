@@ -15,6 +15,8 @@ from conftest import at
 from test_themes import contrast
 
 os.environ["QT_QPA_PLATFORM"] = os.environ.get("NIGHTFATHOM_UI", "offscreen")
+if sys.platform == "win32" and os.environ["QT_QPA_PLATFORM"] == "offscreen":
+    os.environ.setdefault("QT_QPA_FONTDIR", str(Path(os.environ["WINDIR"]) / "Fonts"))
 if "NIGHTFATHOM_UI" not in os.environ:                                      # whoever sets it wants these tests to run
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
@@ -72,6 +74,8 @@ def start(tmp_path, monkeypatch):
 
     def start(**settings):
         folder = settings.pop("folder", tmp_path / "ssd")
+        # Child processes do not inherit the language fixture from this process.
+        settings.setdefault("language", "en")
         save(Settings(folder=folder, fallback=folder, **settings))
         window = Window(app)
         window.show()
@@ -461,3 +465,15 @@ def test_desktop_turns_dark(start, monkeypatch):
         QApplication.sendEvent(window, QEvent(QEvent.Type.ActivationChange))                              # somebody clicks on the window
         wait(lambda: (app.palette().window().color().lightness() < 80) == is_dark, 5, theme)
         wait(lambda: (color().lightness() > 160) == is_dark, 5, "the symbols")
+
+
+def test_open_result_between_messages(start, tmp_path, monkeypatch):
+    window = start()
+    page = window.pages["nights"][1]
+    result = tmp_path / "overview.html"
+    result.touch()
+    opened = []
+    monkeypatch.setattr("nightfathom.ui.nights.open_file", opened.append)
+    monkeypatch.setattr(window.commands, "run", lambda *args, done: done(f"Font warning\n{result}\nTypical bed times"))
+    page._make("Overview", "overview")
+    assert opened == [result]

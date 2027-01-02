@@ -14,9 +14,9 @@ from pathlib import Path
 
 import numpy as np
 
-from nightfathom.analysis import DREAM_PERCENT, smooth
+from nightfathom.analysis import DREAM_PERCENT, smooth, smooth_in_bed
 from nightfathom.i18n import _, date, number, percent
-from nightfathom.page import hours, in_bed, moment
+from nightfathom.page import bed_clock, hours, in_bed, moment
 from nightfathom.storage import runs
 
 W, H, MARGIN = 1920, 1080, 128
@@ -92,7 +92,8 @@ def _cover(night) -> Slide:
 
     slide = Slide(_("One night with the Kinect"), title_size=104, title_top=300, title_width=860)
     slide.text(MARGIN, 600, 700, _("Sleep measured with a depth camera that stores only distances, no images"), size=36)
-    slide.text(MARGIN, 920, 860, _("Night of {date}, {start} to {end}", date=date(night.start), start=_clock(night.start), end=_clock(night.end)),
+    start, end = bed_clock(night.r)
+    slide.text(MARGIN, 920, 860, _("Night of {date}, {start} to {end}", date=date(start), start=_clock(start), end=_clock(end)),
                size=28, color="breath")
     distance = np.array(night.r["map"]["distance_mm"], float)
     distance[distance == 0] = np.nan
@@ -156,7 +157,7 @@ def _dreams(night) -> Slide:
     if watch and watch["rem_phases"]:
         below_title += " " + _("Violet: REM sleep according to the watch.")
     slide.text(MARGIN, 212, W - 2 * MARGIN, below_title)
-    curve = smooth(night.variation)
+    curve = smooth_in_bed(night.variation, night.in_bed)
 
     def draw(ax, color):
         night.axes(ax, color)
@@ -237,7 +238,10 @@ def _findings(night) -> Slide:
     else:
         rows.append((_("whole night"), _("No breathing pause of 10 s or more"), None, ""))
 
-    still = max(runs(night.in_bed & (night.moving == 0)), key=lambda run: run[1] - run[0], default=None)
+    if "still_segments" in r:
+        still = r["still_segments"]
+    else:  # Older reports do not distinguish gaps within a segment.
+        still = max(runs(night.in_bed & (night.moving == 0)), key=lambda run: run[1] - run[0], default=None)
     if still and (still[1] - still[0]) * r["segment_s"] >= 600:
         a, b = (night.at(segment) for segment in still)
 

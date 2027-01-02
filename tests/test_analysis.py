@@ -78,7 +78,9 @@ def test_wrong_area_finds_nobody(recorded, tmp_path):
     copy = tmp_path / "ssd" / folder.name
     shutil.copytree(folder, copy)
     s = replace(s, folder=tmp_path / "ssd", fallback=tmp_path / "ssd", area=(0, 0, 6, 6))
-    r = analyze(copy, s, say=lambda _text: None)
+    later = [{"stage": "rem", "start": at("12:00"), "end": at("12:05")}]
+    r = analyze(copy, s, later, say=lambda _text: None)
+    assert r["watch"] is None
     assert r["in_bed_min"] == 0 and r["breathing"]["median"] is None and r["pauses"] == []
     assert overview.write(s) is None and doctor.write(s) is None
 
@@ -98,3 +100,59 @@ def test_twitches_only_in_series():
     area[[800, 830]] = 5                                                    # only two
     area[1200:1240] = 60                                                    # a turn
     assert twitches_in_series(area) == [99, 129, 159, 189, 219]
+
+
+def test_dreams_do_not_span_an_empty_bed():
+    status = np.full(150, CALM, object)
+    status[95:105] = EMPTY
+    variation = np.zeros(150)
+    variation[70:130] = 20
+    assert likely_dreams(variation, status) == [(70, 95), (105, 130)]
+
+
+def test_only_count_movements_in_bed():
+    from nightfathom.analysis import movement_events
+
+    area = np.zeros(180)
+    area[[5, 65]] = 25
+    area[[7, 17, 27, 37, 77, 87, 97, 107]] = 5
+    assert movement_events(area, np.array([False, False, True, True, True, True])) == (1, [76, 86, 96, 106])
+
+
+def test_truncated_result_does_not_hide_other_nights(s):
+    from nightfathom.analysis import analyzed_nights
+
+    for name in ("first", "second"):
+        folder = s.folder / name
+        folder.mkdir(parents=True)
+        (folder / "info.json").write_text("{}")
+        (folder / "result.json").write_text("{" if name == "first" else '{"in_bed_min": 90}')
+    assert analyzed_nights(s) == [(folder, {"in_bed_min": 90})]
+
+
+def test_doctor_uses_hourly_rate(result):
+    sheet = doctor.page([dict(result, twitches_in_series=40, in_bed_min=480)])
+    assert "Short twitches in series per hour in bed" in sheet and ">5.0<" in sheet
+
+
+def test_doctor_splits_long_tables(result):
+    page = doctor.page([result] * 7)
+    assert page.count('class="measurements"') == 3
+    assert page.count("<figure>") == 7
+
+
+def test_failed_result_update_keeps_previous_report(tmp_path, monkeypatch):
+    from pathlib import Path
+    from nightfathom.analysis import _write_result
+
+    result = tmp_path / "result.json"
+    result.write_text('{"previous": true}')
+
+    def locked(*args):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(Path, "replace", locked)
+    with pytest.raises(PermissionError):
+        _write_result(tmp_path, {"new": True})
+    assert json.loads(result.read_text()) == {"previous": True}
+    assert not list(tmp_path.glob(".result-*.tmp"))

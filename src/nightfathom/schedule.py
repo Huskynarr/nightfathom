@@ -27,7 +27,7 @@ def create_script(clock, python=None) -> str:
     program = windowless if windowless.exists() else python
     return "; ".join([
         "$ErrorActionPreference = 'Stop'",
-        f"$action = New-ScheduledTaskAction -Execute {_quote(program)} -Argument '-m nightfathom night --scheduled'",
+        f"$action = New-ScheduledTaskAction -Execute {_quote(program)} -Argument '-m nightfathom night --scheduled --scheduled-at {clock:%H:%M}'",
         f"$trigger = New-ScheduledTaskTrigger -Daily -At {_quote(f'{clock:%H:%M}')}",
         "$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable "
         "-WakeToRun -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 18)",
@@ -59,7 +59,7 @@ def unit_files(clock, python=None) -> dict[str, str]:
 Description=Nightfathom: record the night
 
 [Service]
-ExecStart="{python}" -m nightfathom night --scheduled
+ExecStart="{python}" -m nightfathom night --scheduled --scheduled-at {clock:%H:%M}
 RuntimeMaxSec=18h
 """,
         "nightfathom.timer": f"""[Unit]
@@ -91,14 +91,26 @@ def turn_on(clock):
         _powershell(create_script(clock))
         return
     UNITS.mkdir(parents=True, exist_ok=True)
-    for name, text in unit_files(clock).items():
-        (UNITS / name).write_text(text, encoding="utf-8")
+    files = {UNITS / name: text for name, text in unit_files(clock).items()}
+    previous = {file: file.read_bytes() if file.exists() else None for file in files}
     try:
+        for file, text in files.items():
+            file.write_text(text, encoding="utf-8")
         _systemctl("daemon-reload")
         _systemctl("enable", "nightfathom.timer")
         _systemctl("restart", "nightfathom.timer")           # also when only the time has changed
-    except SystemExit:
-        _remove_units()
+    except (SystemExit, OSError):
+        for file, content in previous.items():
+            if content is None:
+                file.unlink(missing_ok=True)
+            else:
+                file.write_bytes(content)
+        try:
+            _systemctl("daemon-reload")
+            if all(content is not None for content in previous.values()):
+                _systemctl("restart", "nightfathom.timer")
+        except SystemExit:
+            pass
         raise
 
 
