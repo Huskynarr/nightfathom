@@ -38,7 +38,7 @@ def texts(deck):
 @pytest.mark.parametrize("language, words", [
     ("en", ("The night at a glance", "15.1", "2 phases that look like REM sleep", "One breathing pause of")),
     ("de", ("Die Nacht im Überblick", "15,1", "2 Phasen, die nach Traumschlaf aussehen", "Eine Atempause von"))])
-def test_presentation(night, tmp_path, language, words):
+def test_presentation(night, tmp_path, caplog, language, words):
     from pptx import Presentation
     from pptx.opc.constants import RELATIONSHIP_TYPE
     i18n.use(language)
@@ -57,6 +57,7 @@ def test_presentation(night, tmp_path, language, words):
     theme = deck.slide_master.part.part_related_by(RELATIONSHIP_TYPE.THEME).blob.decode("utf-8")       # for slides added by hand
     assert "Segoe UI" in theme and themes.THEMES["dark"]["background"][1:].upper() in theme
     assert files[1].read_bytes()[:5] == b"%PDF-" and matplotlib.image.imread(files[2]).shape[:2] == (1080, 1920)
+    assert not caplog.records                                               # no chatter of the font library in the terminal
 
 
 def test_watch_on_the_slides(night, tmp_path):

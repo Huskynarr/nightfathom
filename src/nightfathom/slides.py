@@ -7,6 +7,7 @@ PDF and images (Matplotlib) or into PowerPoint with texts that can be edited (py
 from __future__ import annotations
 
 import io
+import logging
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -365,6 +366,7 @@ def _style():
 def write_pdf(slides, file: Path, color):
     import matplotlib
     from matplotlib.backends.backend_pdf import PdfPages
+    logging.getLogger("fontTools").setLevel(logging.ERROR)                  # tells about every table that it leaves out of Segoe UI
     with matplotlib.rc_context(_style()), PdfPages(file, metadata={"Title": slides[0].title, "Creator": "Nightfathom"}) as pdf:
         for slide in slides:
             pdf.savefig(_figure(slide, color), facecolor=color["background"])

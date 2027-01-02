@@ -13,6 +13,8 @@ from nightfathom.i18n import _, evening, number, percent
 from nightfathom.page import evening_of, hours
 from nightfathom.ui.tools import label, open_file
 
+RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+
 
 class Picture(QWidget):
     """An image as large as there is room for it."""
@@ -60,6 +62,8 @@ class Nights(QWidget):
         layout.addWidget(self.empty)
         self.list = QTreeWidget(rootIsDecorated=False, alternatingRowColors=True, uniformRowHeights=True)
         self.list.setHeaderLabels([_("Evening"), _("In bed"), _("Calm"), _("Breaths/min"), _("Pauses")])
+        for column in range(1, 5):
+            self.list.headerItem().setTextAlignment(column, RIGHT)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.list.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.list.header().setStretchLastSection(True)
@@ -69,7 +73,7 @@ class Nights(QWidget):
         self.splitter.addWidget(self.list)
         self.splitter.addWidget(self.picture)
         self.splitter.setStretchFactor(1, 1)
-        self.splitter.setSizes([360, 700])
+        self.splitter.setSizes([400, 660])
         layout.addWidget(self.splitter, 1)
         layout.addStretch(0)
 
@@ -101,9 +105,9 @@ class Nights(QWidget):
         for _folder, r in self._nights:
             item = QTreeWidgetItem([evening(evening_of(r)), hours(r["in_bed_min"], unit=False), percent(r["calm_percent"]),
                                     number(r["breathing"]["median"]), str(len(r["pauses"]))])
-            item.setSizeHint(0, QSize(0, round(1.7 * self.fontMetrics().height())))
+            item.setSizeHint(4, QSize(0, round(1.7 * self.fontMetrics().height())))       # the last column takes the rest of the width anyway
             for column in range(1, 5):
-                item.setTextAlignment(column, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+                item.setTextAlignment(column, RIGHT)
             self.list.addTopLevelItem(item)
         for widget in (self.splitter, self.overview, self.table_file, self.doctor, *self._one):
             widget.setVisible(bool(nights))
@@ -126,8 +130,12 @@ class Nights(QWidget):
 
     # -------------------------------------------------------------- what can be done
     def _make(self, text, *command):
-        """A command that prints the file it has written. Open it."""
-        self._window.commands.run(text, *command, done=lambda output: open_file(Path(output.splitlines()[0])))
+        """A command that prints the file it has written, perhaps among other lines. Open it."""
+        def done(output):
+            file = next((line for line in output.splitlines() if Path(line).is_file()), None)
+            open_file(Path(file)) if file else self._window.problem(output)
+
+        self._window.commands.run(text, *command, done=done)
 
     def _presentation(self, kind):
         file = self.chosen() / f"presentation.{kind}"

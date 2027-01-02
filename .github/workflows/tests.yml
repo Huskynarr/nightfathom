@@ -30,7 +30,7 @@ jobs:
       - run: python -m pip install ".[camera,test]"
       - run: python -m pytest
         env:
-          NIGHTFATHOM_UI: offscreen
+          NIGHTFATHOM_UI: ${{ runner.os == 'Windows' && 'windows' || 'offscreen' }}
 
   windows-terminal:
     name: Terminal in Windows (${{ matrix.shell }})
