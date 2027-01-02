@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- A window for Windows, GNOME and KDE, next to the commands in the terminal. Start and stop the night and see what it is doing, set the
+  automatic start, look at every night with its report, export, import the watch, change the settings. Open it with
+  `py -m nightfathom ui`, or put it into the start menu with `py -m nightfathom menu`
+- Align the camera with a live depth image, choose the part that counts with the mouse, and take a test image with a countdown
+- `nightfathom[all]` installs everything at once: camera, PowerPoint and window
+- Tests on GitHub use the window in Windows, GNOME, KDE Plasma and X11, and attach pictures of it
+
+### Fixed
+- `stop` and the key Q work at once while the camera is missing, before it took up to a minute
+- The PDF export no longer prints remarks about fonts
+
 ## [0.11.0] - 2027-01-02
 
 ### Added
