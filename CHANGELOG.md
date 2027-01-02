@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Recording coverage, missing time, longest gap and longest still stretch in the nightly table.
+- Typical bed and rise times and their variation in the overview command.
+
+### Fixed
+- Keep recordings apart, report failed saves and recover usable parts after drive failures.
+- Stop paused nights after an early wake-up. Run `schedule` again to use the chosen start time when checking for missed starts.
+- Use the recording folder name for `export --to` and update the PDF even when PowerPoint is locked during analysis.
+- Keep events out of gaps, show twitches per hour in bed, and continue batch analysis after an unreadable night.
+- Keep usable Samsung Health data when another export is damaged. Only compare matching sleep stages.
+- Keep setup paths stable and reject invalid limits. Non-positive `empty_minutes` falls back to 20 minutes.
+- Breathing pauses came out 0.2 s too long. Run `analyze` again to correct older nights, a pause of just 10 s can drop out.
+
 ## [0.12.0] - 2027-01-02
 
 ### Added
@@ -14,18 +27,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Align the camera with a live depth image, choose the part that counts with the mouse, and take a test image with a countdown
 - `nightfathom[all]` installs everything at once: camera, PowerPoint and window
 - Tests on GitHub use the window in Windows, GNOME, KDE Plasma and X11, and attach pictures of it
-- Recording coverage, missing time, longest gap and longest still stretch in the nightly table.
-- Typical bed and rise times and their variation in the overview command.
 
 ### Fixed
 - `stop` and the key Q work at once while the camera is missing, before it took up to a minute
 - The PDF export no longer prints remarks about fonts
-- Keep recordings apart, report failed saves and recover usable parts after drive failures.
-- Stop paused nights after an early wake-up. Run `schedule` again to use the chosen start time when checking for missed starts.
-- Use the recording folder name for `export --to` and update the PDF even when PowerPoint is locked during analysis.
-- Keep events out of gaps, show twitches per hour in bed, and continue batch analysis after an unreadable night.
-- Keep usable Samsung Health data when another export is damaged. Only compare matching sleep stages.
-- Keep setup paths stable and reject invalid limits. Non-positive `empty_minutes` falls back to 20 minutes.
 
 ## [0.11.0] - 2027-01-02
 
