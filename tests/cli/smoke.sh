@@ -33,6 +33,7 @@ expect "doctor.html" nightfathom --no-open doctor
 expect "presentation-5.png" nightfathom --no-open export --format png csv --to "$home/out"
 exists "$home/out/nights.csv"
 expect "45e" nightfathom udev
+expect "pip install PySide6-Essentials" bash -c 'nightfathom menu 2>&1 || true'      # the window is an extra
 
 echo "--- a night in the background, ended from here"
 NIGHTFATHOM_CAMERA=live nightfathom record > "$home/record.txt" 2>&1 &

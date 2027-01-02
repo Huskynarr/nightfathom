@@ -41,6 +41,7 @@ def own_files(tmp_path, monkeypatch):
     monkeypatch.setattr("nightfathom.status.FILE", tmp_path / "status")
     monkeypatch.setattr("nightfathom.status._current", {})
     monkeypatch.setattr("nightfathom.schedule.UNITS", tmp_path / "units")
+    monkeypatch.setattr("nightfathom.desktop.BASE", tmp_path / "menu")
 
 
 @pytest.fixture

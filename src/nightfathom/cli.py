@@ -1,4 +1,4 @@
-"""Commands: nightfathom setup | preview | schedule | night | status | stop | record | analyze | overview | export | watch | doctor | demo | ui"""
+"""Commands: nightfathom setup | preview | schedule | night | status | stop | record | analyze | overview | export | watch | doctor | ui | menu | demo"""
 
 from __future__ import annotations
 
@@ -203,6 +203,8 @@ def _main(arguments):
     c = commands.add_parser("doctor", help=_("printable summary of recent nights for your doctor"))
     c.add_argument("--nights", type=int, default=3)
     commands.add_parser("ui", help=_("open the window"))
+    c = commands.add_parser("menu", help=_("put the window into the start menu, or among the apps of GNOME and KDE"))
+    c.add_argument("--off", action="store_true", help=_("remove the entry again"))
     commands.add_parser("udev", help=_("Linux: print the rule that gives you access to the Kinect"))
     c = commands.add_parser("demo", help=_("try it without a camera: simulated nights"))
     c.add_argument("--nights", type=int, default=3)
@@ -293,6 +295,14 @@ def _main(arguments):
     elif a.command == "ui":
         from nightfathom import ui
         ui.main()
+    elif a.command == "menu":
+        from nightfathom import desktop, ui
+        if a.off:
+            desktop.remove()
+            print(_("The entry is removed."))
+        else:
+            ui.require_qt()                              # otherwise nothing would happen after a click on it
+            print(_("You now find Nightfathom among your apps: {file}", file=desktop.add()))
     elif a.command == "udev":
         from nightfathom.kinect_linux import UDEV_RULE
         print(UDEV_RULE, end="")

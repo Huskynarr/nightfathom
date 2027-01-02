@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QTime
-from PySide6.QtWidgets import (QComboBox, QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QPushButton, QScrollArea, QSizePolicy, QSpinBox,
-                               QTimeEdit, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QPushButton, QScrollArea,
+                               QSizePolicy, QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
 
+from nightfathom import desktop
 from nightfathom.i18n import _, language_name, languages
 from nightfathom.ui.tools import label
 
@@ -85,6 +87,9 @@ class Preferences(QWidget):
             "contrast-dark": _("High contrast, dark")})
         form.addRow(_("Colors"), self.theme)
         form.addRow(label(_("Also for reports and for the overview, from the next one on."), quiet=True, wrap=True))
+        self.menu = QCheckBox(_("Show Nightfathom in the start menu") if sys.platform == "win32" else _("Show Nightfathom among the apps"))
+        self.menu.clicked.connect(self._set_menu)
+        form.addRow(self.menu)
 
         names = [form.itemAt(row, QFormLayout.ItemRole.LabelRole) for form in self._forms for row in range(form.rowCount())]
         names = [item.widget() for item in names if item]
@@ -121,6 +126,13 @@ class Preferences(QWidget):
         if any(getattr(self._window.s, name) != value for name, value in new.items()):
             self._window.change(**new)
 
+    def _set_menu(self, on):
+        try:
+            desktop.add() if on else desktop.remove()
+        except OSError as error:
+            self._window.problem(str(error))
+        self.menu.setChecked(desktop.entry().exists())
+
     # -------------------------------------------------------------- news from the window
     def settings_changed(self):
         s = self._window.s
@@ -132,6 +144,7 @@ class Preferences(QWidget):
         self.language.setCurrentIndex(self.language.findData(s.language))
         self.theme.setCurrentIndex(self.theme.findData(s.theme))
         self.read_watch.setVisible(bool(s.watch_export))
+        self.menu.setChecked(desktop.entry().exists())
 
     def nights_changed(self, _nights):
         pass

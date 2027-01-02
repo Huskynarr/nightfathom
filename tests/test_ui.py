@@ -17,7 +17,7 @@ if "NIGHTFATHOM_UI" not in os.environ:                                      # wh
 from PySide6.QtCore import QPoint, Qt, QtMsgType, qInstallMessageHandler                              # noqa: E402
 from PySide6.QtTest import QTest                                                                      # noqa: E402
 
-from nightfathom import night, schedule, status, themes, ui                                           # noqa: E402
+from nightfathom import desktop, night, schedule, status, themes, ui                                  # noqa: E402
 from nightfathom.analysis import analyze                                                             # noqa: E402
 from nightfathom.camera import CameraError                                                           # noqa: E402
 from nightfathom.settings import Settings, load, save                                                 # noqa: E402
@@ -280,6 +280,36 @@ def test_settings(start, monkeypatch, tmp_path):
     choose(page.theme, "Hoher Kontrast, dunkel")
     page = window.pages["settings"][1]
     assert load().theme == "contrast-dark" and page.theme.currentText() == "Hoher Kontrast, dunkel" and page.empty.value() == 35
+
+
+def test_menu_entry(start):
+    window = start()
+    window.open_page("settings")
+    menu = window.pages["settings"][1].menu
+    assert not menu.isChecked()
+    menu.click()
+    assert desktop.entry().exists() and menu.isChecked()
+    assert start().pages["settings"][1].menu.isChecked()
+    menu.click()
+    assert not desktop.entry().exists() and not menu.isChecked()
+
+
+def test_typing_error_in_the_settings_file(tmp_path, monkeypatch):
+    """Started from the menu, there is no terminal where a message could appear."""
+    shown = []
+    monkeypatch.setattr("PySide6.QtWidgets.QMessageBox.critical", lambda _parent, _title, text: shown.append(text))
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setenv("NIGHTFATHOM_INI", str(tmp_path / "nightfathom.ini"))
+    (tmp_path / "nightfathom.ini").write_text("[night]\nempty_minutes = many\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        ui.main()
+    assert len(shown) == 1 and "empty_minutes = many" in shown[0]
+    for _second in range(3):                                                # an error in a timer comes again and again
+        try:
+            raise RuntimeError("out of coffee")
+        except RuntimeError:
+            sys.excepthook(*sys.exc_info())
+    assert len(shown) == 2 and "out of coffee" in shown[1]
 
 
 def test_import_from_the_watch(start, two_nights, tmp_path):
