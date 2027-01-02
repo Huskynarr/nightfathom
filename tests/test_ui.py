@@ -275,6 +275,8 @@ def test_camera(start, monkeypatch, tmp_path):
     status.note(state="waiting")                                            # the automatic start
     wait(lambda: not page._thread, 5)
     assert "needs the camera" in page.view.words
+    page._show(page._last)                                                  # an image that was still on its way
+    assert "needs the camera" in page.view.words
     status.clear()
 
     page.seconds.setValue(2)

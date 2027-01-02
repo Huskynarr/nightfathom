@@ -211,6 +211,8 @@ class Camera(QWidget):
         self.distance.setText("")
 
     def _show(self, depth):
+        if not self._thread:                             # was still on its way when the camera was stopped
+            return
         self._last = depth
         if not self._shoot_at:
             self.view.words = ""
