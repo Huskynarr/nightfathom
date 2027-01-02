@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.11.0] - 2027-01-02
+
 ### Added
 - Debian and Ubuntu: installation with pipx, automatic start with a systemd timer of your user, the computer stays awake during the
   night, and reports follow dark mode and high contrast of GNOME and KDE. The Kinect is used through Microsoft's library `libk4a`,
@@ -45,6 +47,7 @@ First version, still under the name Tiefschlaf.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Huskynarr/nightfathom/compare/4965d82...v0.10.0
 [0.9.0]: https://github.com/Huskynarr/nightfathom/tree/4965d82
