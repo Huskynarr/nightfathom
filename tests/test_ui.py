@@ -20,16 +20,19 @@ if sys.platform == "win32" and os.environ["QT_QPA_PLATFORM"] == "offscreen":
 if "NIGHTFATHOM_UI" not in os.environ:                                      # whoever sets it wants these tests to run
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
-from PySide6.QtCore import QEvent, QPoint, Qt, QtMsgType, qInstallMessageHandler                      # noqa: E402
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QtMsgType, QUrl, Slot, qInstallMessageHandler  # noqa: E402
+from PySide6.QtGui import QDesktopServices, QFocusEvent, QGuiApplication                              # noqa: E402
 from PySide6.QtTest import QTest                                                                      # noqa: E402
-from PySide6.QtWidgets import QApplication                                                            # noqa: E402
+from PySide6.QtWidgets import QApplication, QLabel                                                    # noqa: E402
 
-from nightfathom import desktop, night, schedule, status, themes, ui                                  # noqa: E402
+from nightfathom import __version__, about, desktop, night, schedule, status, themes, ui              # noqa: E402
 from nightfathom.analysis import analyze                                                             # noqa: E402
 from nightfathom.camera import CameraError                                                           # noqa: E402
 from nightfathom.settings import Settings, load, save                                                 # noqa: E402
 from nightfathom.ui import tools                                                                      # noqa: E402
+from nightfathom.ui.about import report                                                               # noqa: E402
 from nightfathom.ui.style import Look                                                                 # noqa: E402
+from nightfathom.ui.tools import Link                                                                 # noqa: E402
 from nightfathom.ui.window import Window                                                              # noqa: E402
 
 app = ui.create_app()
@@ -370,6 +373,56 @@ def test_menu_entry(start):
     assert start().pages["settings"][1].menu.isChecked()
     menu.click()
     assert not desktop.entry().exists() and not menu.isChecked()
+
+
+@pytest.mark.parametrize("language, title, missing", [("en", "About", "not installed"), ("de", "Info", "nicht installiert")])
+def test_about(start, monkeypatch, language, title, missing):
+    monkeypatch.setattr(about, "_installed", lambda package: None if package == "pyk4a-bundle" else "1.2.3")
+    window = start(language=language)
+    window.open_page("about")
+    page = window.pages["about"][1]
+    assert window.navigation.currentItem().text() == title
+    words = "\n".join(part.text() for part in page.findChildren(QLabel))
+    assert __version__ in words and about.LICENSE in words and words.count(missing) == 1
+    links = {link.address: link for link in page.findChildren(Link)}
+    assert all(name in words and license in words and address in links for name, _number, _purpose, license, address in about.built_with())
+    assert all(f"https://github.com/{author}" in links for author in about.AUTHORS)
+
+    class Browser(QObject):
+        opened = []
+
+        @Slot(QUrl)
+        def open(self, address):
+            self.opened.append(address.toString())
+
+    browser, link = Browser(), links[about.REPOSITORY]
+    QDesktopServices.setUrlHandler("https", browser, "open")
+    try:
+        app.sendEvent(link, QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason))                # without a mouse
+        QTest.keyClick(link, Qt.Key.Key_Return)
+        assert browser.opened == [about.REPOSITORY]
+        QTest.mouseClick(link, Qt.MouseButton.LeftButton, pos=QPoint(20, link.height() // 2))
+        assert browser.opened == [about.REPOSITORY] * 2
+    finally:
+        QDesktopServices.unsetUrlHandler("https")
+
+    assert report().startswith(f"Nightfathom {__version__}, ") and "Python 3." in report() and "NumPy 1.2.3" in report()
+    assert "pyk4a" not in report() and str(Path.home()) not in report()
+    click(page.copy)
+    if app.platformName() != "wayland":                                     # there only the window with the focus may copy
+        assert QGuiApplication.clipboard().text() == report()
+
+
+def test_links_without_a_mouse(start):
+    """One key from link to link, forward and back. With Qt alone it takes two, and the way back ends at the first link."""
+    window = start()
+    window.open_page("about")
+    first, second, *_others = window.pages["about"][1].findChildren(Link)
+    first.setFocus(Qt.FocusReason.TabFocusReason)
+    for key, link in ((Qt.Key.Key_Tab, second), (Qt.Key.Key_Backtab, first)):
+        QTest.keyClick(window.focusWidget(), key)
+        assert window.focusWidget() is link
+        assert link.hasSelectedText() or not window.isActiveWindow()
 
 
 def test_typing_error_in_the_settings_file(tmp_path, monkeypatch):

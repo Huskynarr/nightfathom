@@ -50,6 +50,7 @@ without a screen. GitHub runs all of them and attaches pictures to every run, so
 | `cli.py`, `settings.py`, `schedule.py` | Commands, settings file, automatic start with the Task Scheduler or systemd |
 | `ui/`, `desktop.py` | The window, one file per page, and its entry in the start menu. It runs the same commands as the terminal. |
 | `i18n.py`, `locales/`, `themes.py` | Languages and colors |
+| `about.py` | Authors, license and dependencies, as the window lists them |
 
 To support another camera, write a class with the same five methods that returns the 40 × 36 grid. Nothing else needs to change.
 

@@ -118,6 +118,7 @@ only need some of them, write for example `nightfathom[camera,export]`.
 - **Nights:** every night with its report. Open or export it as PowerPoint, PDF, images or table.
 - **Camera:** the live depth image. Drag the mouse over the bed if something next to it moves, for example a fan or a pet.
 - **Settings:** folders, end of the night, watch, language and colors.
+- **About:** version, source code, authors, license, and everything Nightfathom is built with.
 
 It follows the appearance of Windows, GNOME or KDE, and everything in it is also a command in the terminal.
 

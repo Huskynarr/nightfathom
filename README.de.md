@@ -120,6 +120,7 @@ sie sind.
 - **Kamera:** das Tiefenbild live. Zieh mit der Maus über das Bett, falls sich daneben etwas bewegt, zum Beispiel ein Ventilator oder
   ein Haustier.
 - **Einstellungen:** Ordner, Ende der Nacht, Uhr, Sprache und Farben.
+- **Info:** Version, Quellcode, Autoren, Lizenz und alles, worauf Nightfathom aufbaut.
 
 Es sieht so aus, wie Windows, GNOME oder KDE eingestellt sind, und alles darin gibt es auch als Befehl im Terminal.
 

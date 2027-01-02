@@ -43,7 +43,9 @@ body:
     id: version
     attributes:
       label: Versions
-      description: Nightfathom (`py -m nightfathom --version`), Python (`py --version`), and Windows or your Linux with its desktop
+      description: |
+        In the window, the page "About" has a button that copies all of them.
+        In the terminal: Nightfathom (`py -m nightfathom --version`), Python (`py --version`), and Windows or your Linux with its desktop
       placeholder: Nightfathom 0.12.0, Python 3.13, Windows 11 (or Ubuntu 24.04 with GNOME)
     validations:
       required: true

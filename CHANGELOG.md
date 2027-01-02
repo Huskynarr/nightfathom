@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- The page About in the window: version, source code, authors, license, and all dependencies with their versions and licenses. One
+  button copies the versions for a bug report.
+
 ## [0.13.0] - 2027-01-02
 
 ### Added

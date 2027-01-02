@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import html
 import subprocess
 import sys
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QProcess, QRectF, QSize, Qt, QThread, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, QProcess, QRectF, QSize, Qt, QThread, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QPainter
-from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
 from nightfathom import themes
 from nightfathom.i18n import _, number, percent
@@ -116,6 +117,48 @@ def label(text="", size=1.0, bold=False, wrap=False, quiet=False) -> QLabel:
     if quiet:
         widget.setForegroundRole(widget.foregroundRole().PlaceholderText)
     return widget
+
+
+def scrolling(page) -> QVBoxLayout:
+    """The column for everything on a page that may be higher than the window."""
+    content, area = QWidget(), QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)
+    column = QVBoxLayout(content)
+    area.setWidget(content)
+    layout = QVBoxLayout(page)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.addWidget(area)
+    return column
+
+
+class Link(QLabel):
+    """Opens a web page in the browser."""
+
+    def __init__(self, text, address):
+        super().__init__()
+        self.address, self._text = address, text
+        self.setOpenExternalLinks(True)
+        self.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)                # with the keyboard as well
+        self.setToolTip(address)
+        self._write()
+
+    def _write(self):
+        self.setText(f'<a href="{self.address}" style="color:{self.palette().link().color().name()}">{html.escape(self._text)}</a>')
+
+    def changeEvent(self, event):
+        """Qt keeps the color that the link had when the text was set, also when the system turns dark."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange:
+            self._write()
+
+    def focusInEvent(self, event):
+        """With the key Tab the link is chosen at once. Qt would stop at the label first."""
+        super().focusInEvent(event)
+        if event.reason() in (Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason):
+            super().focusNextPrevChild(True)
+
+    def focusNextPrevChild(self, forward):
+        """There is only one link, so go on to the next widget. Qt would never get past the link on the way back."""
+        return QWidget.focusNextPrevChild(self, forward)
 
 
 def colors(widget) -> dict:

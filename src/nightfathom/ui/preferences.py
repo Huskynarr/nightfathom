@@ -6,12 +6,12 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QTime
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout, QPushButton, QScrollArea,
-                               QSizePolicy, QSpinBox, QTimeEdit, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QPushButton, QSizePolicy, QSpinBox,
+                               QTimeEdit, QWidget)
 
 from nightfathom import desktop
 from nightfathom.i18n import _, language_name, languages
-from nightfathom.ui.tools import label
+from nightfathom.ui.tools import label, scrolling
 
 
 class Folder(QWidget):
@@ -48,8 +48,7 @@ class Preferences(QWidget):
     def __init__(self, window):
         super().__init__()
         self._window, self._forms = window, []
-        page = QWidget()
-        column = QVBoxLayout(page)
+        column = scrolling(self)
         column.addWidget(label(_("Settings"), 1.8, bold=True))
 
         form = self._group(column, _("Recordings"))
@@ -96,11 +95,6 @@ class Preferences(QWidget):
         for name in names:                               # all fields begin at the same place
             name.setMinimumWidth(max(other.sizeHint().width() for other in names) + 12)
         column.addStretch()
-        area = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)
-        area.setWidget(page)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(area)
         self.settings_changed()
 
     # -------------------------------------------------------------- parts

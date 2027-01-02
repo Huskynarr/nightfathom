@@ -11,6 +11,7 @@ from nightfathom import __version__, i18n, themes
 from nightfathom.analysis import analyzed_nights
 from nightfathom.i18n import _
 from nightfathom.settings import load, save
+from nightfathom.ui.about import About
 from nightfathom.ui.camera import Camera
 from nightfathom.ui.navigation import Navigation
 from nightfathom.ui.nights import Nights
@@ -52,7 +53,7 @@ class Window(QMainWindow):
         self._show_busy("")
 
         self.pages = {"tonight": (_("Tonight"), Tonight(self)), "nights": (_("Nights"), Nights(self)), "camera": (_("Camera"), Camera(self)),
-                      "settings": (_("Settings"), Preferences(self))}
+                      "settings": (_("Settings"), Preferences(self)), "about": (_("About"), About(self))}
         self.navigation, self._stack = Navigation({name: title for name, (title, _widget) in self.pages.items()}), QStackedWidget()
         self.navigation.setAccessibleName(_("Pages"))
         for _title, widget in self.pages.values():
