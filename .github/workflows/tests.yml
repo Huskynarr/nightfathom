@@ -19,6 +19,7 @@ jobs:
           - { os: windows-latest, python: "3.14" }
           - { os: ubuntu-latest, python: "3.14" }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -39,6 +40,7 @@ jobs:
       matrix:
         shell: [powershell, pwsh]            # Windows PowerShell 5.1 and PowerShell 7
     runs-on: windows-latest
+    timeout-minutes: 30
     defaults:
       run:
         shell: ${{ matrix.shell }}
@@ -61,6 +63,7 @@ jobs:
           - { system: Debian 13, runner: ubuntu-latest, container: "debian:13" }
           - { system: Debian 12, runner: ubuntu-latest, container: "debian:12" }
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     container: ${{ matrix.container }}
     defaults:
       run:
@@ -91,6 +94,7 @@ jobs:
   windows-window:
     name: Window in Windows
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -123,6 +127,7 @@ jobs:
               xvfb openbox xdotool x11-utils imagemagick libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1
               libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -142,6 +147,7 @@ jobs:
 
   no-sleep-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
       - name: No recordings or health data in the repository
