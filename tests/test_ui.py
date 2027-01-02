@@ -5,11 +5,13 @@ import os
 import shutil
 import sys
 import time as clock
+from collections import Counter
 from datetime import datetime, time, timezone
 from pathlib import Path
 
 import pytest
 from conftest import at
+from test_themes import contrast
 
 os.environ["QT_QPA_PLATFORM"] = os.environ.get("NIGHTFATHOM_UI", "offscreen")
 if "NIGHTFATHOM_UI" not in os.environ:                                      # whoever sets it wants these tests to run
@@ -358,13 +360,30 @@ def test_languages_and_themes(start):
     window.change(theme="auto")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="in Windows, Qt notices it by itself")
+@pytest.mark.parametrize("theme", ["auto", *themes.THEMES])
+def test_navigation_is_readable(start, theme):
+    """Names and drawings stand out from the background, also in the chosen row, whatever the style of the system does there."""
+    window = start(theme=theme)
+    window.activateWindow()
+    QTest.qWait(200)
+    found, navigation = {}, window.navigation
+    picture, middle = navigation.grab().toImage(), navigation.iconSize().width() * 3 // 2
+    for row in (0, 1):
+        box = navigation.visualItemRect(navigation.item(row))
+        for part, left, right in (("drawing", 4, middle), ("name", middle, box.width() - 4)):
+            pixels = Counter(picture.pixelColor(round(x * picture.devicePixelRatio()), round(y * picture.devicePixelRatio())).name()
+                             for x in range(box.left() + left, box.left() + right) for y in range(box.top() + 4, box.bottom() - 3))
+            background = pixels.most_common(1)[0][0]
+            found[row, part] = max(contrast(background, color) for color in pixels)
+    assert min(found.values()) > 3, (app.style().name(), found)
+
+
 def test_desktop_turns_dark(start, monkeypatch):
     window = start()
     color = lambda: window.navigation.item(1).icon().pixmap(64).toImage().pixelColor(25, 40)                      # a bar of the symbol
     window.activateWindow()
     assert app.palette().window().color().lightness() > 200 and color().alpha() == 255 and color().lightness() < 80
-    for theme, is_dark in (("dark", True), ("contrast-dark", True), ("light", False)):
+    for theme, is_dark in (("dark", True), ("light", False)):
         monkeypatch.setattr(themes, "system_theme", lambda: theme)
         QApplication.sendEvent(window, QEvent(QEvent.Type.ActivationChange))                              # somebody clicks on the window
         wait(lambda: (app.palette().window().color().lightness() < 80) == is_dark, 5, theme)

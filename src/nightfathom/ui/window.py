@@ -4,20 +4,20 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from PySide6.QtCore import QEvent, QLibraryInfo, QLocale, QSize, Qt, QThread, QTimer, QTranslator
-from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QStackedWidget,
-                               QWidget)
+from PySide6.QtCore import QEvent, QLibraryInfo, QLocale, QThread, QTranslator
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMainWindow, QMessageBox, QProgressBar, QStackedWidget, QWidget
 
 from nightfathom import __version__, i18n, themes
 from nightfathom.analysis import analyzed_nights
 from nightfathom.i18n import _
 from nightfathom.settings import load, save
 from nightfathom.ui.camera import Camera
+from nightfathom.ui.navigation import Navigation
 from nightfathom.ui.nights import Nights
 from nightfathom.ui.preferences import Preferences
 from nightfathom.ui.style import Look
 from nightfathom.ui.tonight import Tonight
-from nightfathom.ui.tools import Commands, in_background, symbol
+from nightfathom.ui.tools import Commands, in_background
 
 
 class Window(QMainWindow):
@@ -53,17 +53,10 @@ class Window(QMainWindow):
 
         self.pages = {"tonight": (_("Tonight"), Tonight(self)), "nights": (_("Nights"), Nights(self)), "camera": (_("Camera"), Camera(self)),
                       "settings": (_("Settings"), Preferences(self))}
-        self.navigation, self._stack = QListWidget(), QStackedWidget()
+        self.navigation, self._stack = Navigation({name: title for name, (title, _widget) in self.pages.items()}), QStackedWidget()
         self.navigation.setAccessibleName(_("Pages"))
-        self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        height = self.fontMetrics().height()
-        self.navigation.setIconSize(QSize(round(1.3 * height), round(1.3 * height)))
-        for title, widget in self.pages.values():
-            QListWidgetItem(title, self.navigation).setSizeHint(QSize(0, round(2.5 * height)))
+        for _title, widget in self.pages.values():
             self._stack.addWidget(widget)
-        self._draw_symbols()
-        longest = max(self.fontMetrics().horizontalAdvance(title) for title, _widget in self.pages.values())
-        self.navigation.setFixedWidth(longest + 6 * height)
         self.navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
         center = QWidget()
         row = QHBoxLayout(center)
@@ -73,28 +66,22 @@ class Window(QMainWindow):
         self.open_page(page)
         self.nights_changed()
 
-    def _draw_symbols(self):
-        for row, name in enumerate(self.pages):
-            self.navigation.item(row).setIcon(symbol(name, self.navigation.palette()))
-
     def changeEvent(self, event):
-        """The system turns dark in the evening, for example."""
+        """Somebody comes back to the window, and the system may have turned dark in the meantime."""
         super().changeEvent(event)
-        if event.type() == QEvent.Type.PaletteChange and self.pages:
-            QTimer.singleShot(0, self._draw_symbols)     # when the list has the new colors, too
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow() and themes.chosen() == "auto":
             in_background(self, themes.system_theme, lambda name: self._look.update() if name != self._look.system else None)
 
     # -------------------------------------------------------------- used by the pages
     def open_page(self, name):
-        self.navigation.setCurrentRow(list(self.pages).index(name))
+        self.navigation.open(name)
 
     def change(self, **new):
         """Save settings and tell the pages."""
         before, self.s = self.s, replace(load(), **new)
         save(self.s)
         if (before.language, before.theme) != (self.s.language, self.s.theme):
-            self._build(list(self.pages)[self._stack.currentIndex()])
+            self._build(self.navigation.current())
             return
         for _name, page in self.pages.values():
             page.settings_changed()
