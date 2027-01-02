@@ -113,10 +113,10 @@ jobs:
         include:
           - desktop: gnome
             name: GNOME
-            packages: gnome-shell xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+            packages: gnome-shell gnome-session-common xdg-desktop-portal-gnome xdg-desktop-portal-gtk at-spi2-core
           - desktop: kde
             name: KDE Plasma
-            packages: kwin-wayland kwin-style-breeze breeze kde-spectacle xdg-desktop-portal-kde
+            packages: kwin-wayland kwin-style-breeze breeze kde-spectacle qtwayland5 xdg-desktop-portal-kde at-spi2-core
           - desktop: x11
             name: X11
             packages: >-
