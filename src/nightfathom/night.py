@@ -170,7 +170,7 @@ def _record(s, camera, say, at_once, minutes):
     end = start + minutes * 60 if minutes is not None else watcher.latest_end
     if not at_once:
         end = min(end, watcher.latest_end)
-    writer, is_open, last_error, next_note = None, False, None, 0.0
+    writer, is_open, last_error, next_note, next_try = None, False, None, 0.0, 0.0
     if STOP_FILE.exists():                               # left over from yesterday
         STOP_FILE.unlink()
     if sys.stdin and sys.stdin.isatty():
@@ -184,10 +184,14 @@ def _record(s, camera, say, at_once, minutes):
                 next_note = time.monotonic() + 5
                 status.note(state="recording" if writer and (at_once or watcher.state == "recording") else "waiting",
                             folder=writer.folder if writer else None)
+            if camera.now() < next_try:                  # second by second, so that it still hears "stop"
+                camera.sleep(min(1, max(0, end - camera.now())))
+                continue
             try:
                 if not is_open:
                     camera.open()
                     is_open, last_error = True, None
+                    status.note(problem=None)
                     waiting = watcher.state == "waiting" and not at_once
                     say(_("Kinect connected, waiting for breathing in the bed") if waiting else _("Kinect connected"))
                 grid = camera.read()
@@ -195,9 +199,10 @@ def _record(s, camera, say, at_once, minutes):
                 if str(error) != last_error:
                     say(str(error))
                     last_error = str(error)
+                    status.note(problem=last_error)
                 camera.close()
                 is_open = False
-                camera.sleep(min(5 if writer else 60, max(0, end - camera.now())))
+                next_try = camera.now() + (5 if writer else 60)
                 continue
             if grid is None:
                 continue

@@ -58,7 +58,7 @@ class DepthView(QWidget):
     def __init__(self):
         super().__init__()
         self._image, self._from, self._to, self.area, self.words = None, None, None, WHOLE_IMAGE, ""
-        self.setMinimumSize(400, 360)
+        self.setMinimumSize(320, 288)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setCursor(Qt.CursorShape.CrossCursor)
 
@@ -182,6 +182,7 @@ class Camera(QWidget):
         self._thread.frame.connect(self._show)
         self._thread.failed.connect(self._failed)
         self._thread.start()
+        self._timer.start()
         self.power.setText(_("Stop the camera"))
 
     def stop(self, text=None):
@@ -224,9 +225,12 @@ class Camera(QWidget):
             self.start()
         if self._thread:
             self._shoot_at = time.monotonic() + self.seconds.value()
-            self._timer.start()
 
     def _tick(self):
+        if status.read():                                # started at the chosen time, and only one of the two can have the camera
+            self.stop(_("The night has begun and needs the camera."))
+        if not self._shoot_at:
+            return
         left = self._shoot_at - time.monotonic()
         if left > 0:
             self.view.words = f"{left:.0f}"
@@ -238,6 +242,12 @@ class Camera(QWidget):
             file = target_folder(self._window.s) / "depth.png"
             picture(self._last).scaled(960, 864).save(str(file))
             self.distance.setText(_("Test image saved: {file}", file=file))
+
+    def hideEvent(self, event):
+        """Another page: nobody is looking any more, and the night may need the camera."""
+        super().hideEvent(event)
+        if self._thread and not event.spontaneous():
+            self.stop()
 
     # -------------------------------------------------------------- news from the window
     def settings_changed(self):

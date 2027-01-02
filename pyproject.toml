@@ -28,8 +28,8 @@ dynamic = ["version"]
 [project.optional-dependencies]
 camera = ["pyk4a-bundle>=1.5.0.1; sys_platform == 'win32'"]    # Linux uses Microsoft's libk4a itself
 export = ["python-pptx>=1.0"]                # PowerPoint files
-gui = ["PySide6-Essentials>=6.6"]            # the window
-test = ["pytest", "python-pptx>=1.0", "PySide6-Essentials>=6.6"]
+gui = ["PySide6-Essentials>=6.8"]            # the window
+test = ["pytest", "python-pptx>=1.0", "PySide6-Essentials>=6.8"]
 
 [project.scripts]
 nightfathom = "nightfathom.cli:main"

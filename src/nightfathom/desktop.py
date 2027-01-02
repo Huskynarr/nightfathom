@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 import sys
 import uuid
 from pathlib import Path
@@ -31,17 +30,12 @@ def add() -> Path:
         windowless = python.with_name("pythonw.exe")     # without a console window
         write_link(file, windowless if windowless.exists() else python, "-m nightfathom.ui", ICON.with_suffix(".ico"), _about())
         return file
-    _icon().parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ICON, _icon())
-    os.utime(_icon().parents[2])                         # newer than a list of icons that may exist, so that nobody trusts that list
     file.write_text(desktop_file(), encoding="utf-8")
     return file
 
 
 def remove():
     entry().unlink(missing_ok=True)
-    if sys.platform != "win32":
-        _icon().unlink(missing_ok=True)
 
 
 def _about() -> str:
@@ -49,10 +43,6 @@ def _about() -> str:
 
 
 # ------------------------------------------------------------------ GNOME and KDE
-def _icon() -> Path:
-    return BASE / "icons" / "hicolor" / "scalable" / "apps" / f"{ID}.svg"
-
-
 def desktop_file(python=None) -> str:
     """https://specifications.freedesktop.org/desktop-entry-spec, which wants paths to be escaped twice."""
     python = str(python or sys.executable)
@@ -64,7 +54,7 @@ Name=Nightfathom
 Comment={_about()}
 Exec="{command}" -m nightfathom.ui
 TryExec={escaped(python)}
-Icon={ID}
+Icon={escaped(str(ICON))}
 Terminal=false
 Categories=Utility;
 Keywords={_("sleep;night;breathing;Kinect;")}

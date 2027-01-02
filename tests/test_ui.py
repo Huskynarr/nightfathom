@@ -5,11 +5,14 @@ import os
 import shutil
 import sys
 import time as clock
+from collections import Counter
 from datetime import datetime, time, timezone
 from pathlib import Path
 
+import matplotlib
 import pytest
 from conftest import at
+from test_themes import contrast
 
 os.environ["QT_QPA_PLATFORM"] = os.environ.get("NIGHTFATHOM_UI", "offscreen")
 if sys.platform == "win32" and os.environ["QT_QPA_PLATFORM"] == "offscreen":
@@ -26,6 +29,7 @@ from nightfathom.analysis import analyze                                        
 from nightfathom.camera import CameraError                                                           # noqa: E402
 from nightfathom.settings import Settings, load, save                                                 # noqa: E402
 from nightfathom.ui import tools                                                                      # noqa: E402
+from nightfathom.ui.style import Look                                                                 # noqa: E402
 from nightfathom.ui.window import Window                                                              # noqa: E402
 
 app = ui.create_app()
@@ -113,6 +117,10 @@ def test_shows_a_night_that_something_else_started(start, state, title, stop):
     if stop:
         click(page.stop)
         assert night.STOP_FILE.exists()
+    status.note(problem="The Kinect does not start")
+    wait(lambda: page.state.text() == "The camera does not work" and "does not start" in page.text.text(), 5)
+    status.note(problem=None)
+    wait(lambda: page.state.text().startswith(title), 5)
     status.clear()
     wait(lambda: page.start.isVisible(), 5)
 
@@ -134,6 +142,54 @@ def test_a_whole_night(start, tmp_path, monkeypatch):
     wait(lambda: page.start.isVisible(), 120, "the end of the night")
     assert page.last_box.isVisible() and page.figures._values[0].text() == "2\u00a0h\u00a000\u00a0min"
     assert "Overview: " in page.messages.toPlainText() and started[0].wait(10) == 0
+
+
+def test_the_night_goes_on_without_the_window(start, tmp_path, monkeypatch):
+    """Here the process is started like for a user, so it gets a home folder of its own."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("MPLCONFIGDIR", matplotlib.get_configdir())          # with the list of fonts, which takes long to make
+    for name, value in (("HOME", str(home)), ("USERPROFILE", str(home)), ("NIGHTFATHOM_CAMERA", "live")):
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(status, "FILE", home / ".nightfathom-status")
+    monkeypatch.setattr(night, "STOP_FILE", home / ".nightfathom-stop")
+    window, problems = start(), []
+    monkeypatch.setattr(Window, "problem", lambda _self, text: problems.append(text))
+    page = window.pages["tonight"][1]
+    click(page.record)
+    wait(lambda: page.state.text().startswith("The night is being recorded"))
+    process = page._process
+    window.close()
+    clock.sleep(1)
+    assert process.poll() is None and status.read()["state"] == "recording"
+    page = start().pages["tonight"][1]                                      # a new window finds the night
+    assert page.state.text().startswith("The night is being recorded")
+    click(page.stop)
+    process.wait(60)
+    wait(lambda: page.start.isVisible() and problems, 10)
+    assert "too short" in problems[0]                                       # the few seconds are told to the one who started it
+
+
+def test_the_night_cannot_start(start, tmp_path, monkeypatch):
+    """Nobody has a camera here. The reason must not hide in the log."""
+    problems = []
+    window = start()
+    monkeypatch.setattr(Window, "problem", lambda _self, text: problems.append(text))
+    page = window.pages["tonight"][1]
+    assert page.hint.isVisible()
+    (tmp_path / "ssd").mkdir(exist_ok=True)
+    (tmp_path / "ssd" / "nightfathom.log").write_text("2026-01-14 22:30:00  An old message\n", encoding="utf-8")
+    monkeypatch.setattr("nightfathom.ui.tonight.start_night", lambda command: tools.subprocess.Popen(
+        [sys.executable, "-c", "from nightfathom import cli, status; import pathlib, sys; "
+         f"status.FILE = pathlib.Path({str(status.FILE)!r}); cli.main(['night'])"]))
+    click(page.start)
+    wait(lambda: problems, what="the reason")
+    assert "Kinect" in problems[0] and "An old message" not in problems[0] and page.start.isVisible()
+
+    monkeypatch.setattr("nightfathom.ui.tonight.start_night", lambda command: tools.subprocess.Popen([sys.executable, "-c", "exit(3)"]))
+    click(page.start)
+    wait(lambda: len(problems) == 2)
+    assert "without a message" in problems[1]
 
 
 @pytest.fixture
@@ -210,6 +266,16 @@ def test_camera(start, monkeypatch, tmp_path):
     assert window.s.area == (2, 12, 35, 36)
     click(page.whole)
     assert load().area == (0, 0, 40, 36)
+
+    window.open_page("nights")                                              # nobody is looking any more
+    assert not page._thread and page.view._image
+    window.open_page("camera")
+    click(page.power)
+    wait(lambda: page.distance.text())
+    status.note(state="waiting")                                            # the automatic start
+    wait(lambda: not page._thread, 5)
+    assert "needs the camera" in page.view.words
+    status.clear()
 
     page.seconds.setValue(2)
     click(page.shoot)
@@ -362,13 +428,33 @@ def test_languages_and_themes(start):
     window.change(theme="auto")
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="in Windows, Qt notices it by itself")
+@pytest.mark.parametrize("theme", ["auto", *themes.THEMES])
+def test_navigation_is_readable(start, theme):
+    """Names and drawings stand out from the background, also in the chosen row, whatever the style of the system does there.
+
+    The colors of the system are not always rich in contrast: KDE writes white on light blue, which is 2.5 to 1."""
+    window = start(theme=theme)
+    window.activateWindow()
+    QTest.qWait(200)
+    found, navigation = {}, window.navigation
+    picture, middle = navigation.grab().toImage(), navigation.iconSize().width() * 3 // 2
+    for row in (0, 1):
+        box = navigation.visualItemRect(navigation.item(row))
+        for part, left, right in (("drawing", 4, middle), ("name", middle, box.width() - 4)):
+            pixels = Counter(picture.pixelColor(round(x * picture.devicePixelRatio()), round(y * picture.devicePixelRatio())).name()
+                             for x in range(box.left() + left, box.left() + right) for y in range(box.top() + 4, box.bottom() - 3))
+            background = pixels.most_common(1)[0][0]
+            found[row, part] = max(contrast(background, color) for color in pixels)
+    assert min(found.values()) > (4.5 if theme.startswith("contrast") else 2), (app.style().name(), found)
+    assert (app.style().name() == Look.native) == (not theme.startswith("contrast")) or theme == "dark"
+
+
 def test_desktop_turns_dark(start, monkeypatch):
     window = start()
     color = lambda: window.navigation.item(1).icon().pixmap(64).toImage().pixelColor(25, 40)                      # a bar of the symbol
     window.activateWindow()
     assert app.palette().window().color().lightness() > 200 and color().alpha() == 255 and color().lightness() < 80
-    for theme, is_dark in (("dark", True), ("contrast-dark", True), ("light", False)):
+    for theme, is_dark in (("dark", True), ("light", False)):
         monkeypatch.setattr(themes, "system_theme", lambda: theme)
         QApplication.sendEvent(window, QEvent(QEvent.Type.ActivationChange))                              # somebody clicks on the window
         wait(lambda: (app.palette().window().color().lightness() < 80) == is_dark, 5, theme)

@@ -88,6 +88,58 @@ jobs:
           wget -q "$URL"
           $SUDO apt-get install --simulate "./$(basename "$URL")"
 
+  windows-window:
+    name: Window in Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ".[camera,export,gui]"
+      - name: From the start menu, in light, dark and high contrast
+        run: tests/desktop/windows.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures of Windows
+          path: screenshots
+
+  linux-window:
+    name: Window in ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - desktop: gnome
+            name: GNOME
+            packages: gnome-shell gnome-session-common xdg-desktop-portal-gnome xdg-desktop-portal-gtk at-spi2-core
+          - desktop: kde
+            name: KDE Plasma
+            packages: kwin-wayland kwin-style-breeze breeze kde-spectacle qtwayland5 xdg-desktop-portal-kde at-spi2-core
+          - desktop: x11
+            name: X11
+            packages: >-
+              xvfb openbox xdotool x11-utils imagemagick libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+              libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libxkbcommon-x11-0
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: The desktop
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends dbus-daemon desktop-file-utils libglib2.0-bin libegl1 libxkbcommon0 ${{ matrix.packages }}
+      - run: python -m pip install ".[gui,test]"
+      - run: bash tests/desktop/linux.sh ${{ matrix.desktop }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures of ${{ matrix.name }}
+          path: screenshots
+
   no-sleep-data:
     runs-on: ubuntu-latest
     steps:
