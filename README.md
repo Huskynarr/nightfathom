@@ -224,7 +224,10 @@ Every night gets a folder with `report.png`, the presentation, `timeline.csv` (e
 
 Likely REM periods stop where the timeline marks an empty bed or missing data. Pause durations count only the samples
 in the detected interval. Run `analyze` again to update older results.
-Only movements during time in bed count towards the totals. The doctor’s sheet shows short twitches per hour in bed. Batch analysis and export continue past a short recording and report failure at the end.
+Only movements during time in bed count towards the totals. Batch analysis and export continue past a short recording and report failure at the end.
+Short twitches count only during likely sleep, and the doctor’s sheet shows them per hour of it. Sleep is likely when larger or longer
+movements take up at most 15% of the ten minutes around it. That leaves out the time before falling asleep, and lying awake at night.
+Likely REM periods start half an hour after falling asleep at the earliest.
 The doctor’s sheet shows up to three nights per table. On small screens you can scroll each table sideways.
 
 If something next to the bed moves (a fan, a curtain, a pet's basket), narrow down the area in the window under **Camera**, or with
@@ -249,7 +252,7 @@ If one ZIP in a folder is damaged, the other exports can still be read.
   the camera can miss them.
 - It does not measure air flow, oxygen, pulse, brain waves or snoring.
 - It is made for one person. With two people in view it is unclear whose breathing is counted.
-- **What has been tested:** the analysis on two real nights of one person and on simulated nights, the automatic recording only
+- **What has been tested:** the analysis on three real nights of one person and on simulated nights, the automatic recording only
   in the simulation so far. In Linux everything has run with a simulated camera only, not with a real Kinect. After every change, tests
   use the commands in PowerShell 5.1 and 7, Debian and Ubuntu, and the window in Windows, GNOME, KDE Plasma and X11.
 

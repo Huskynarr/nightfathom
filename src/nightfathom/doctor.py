@@ -93,6 +93,10 @@ def page(results: list[dict]) -> str:
         lengths = ", ".join(f"{number(p['seconds'], 0)}{NBSP}s" for p in r["pauses"])
         return f"{len(r['pauses'])}" + (f"<br>({lengths})" if lengths else "")
 
+    def twitches(r):
+        minutes = r.get("likely_asleep_min", r["in_bed_min"])       # before version 0.13 only the time in bed was known
+        return number(60 * r["twitches_in_series"] / minutes if minutes else None)
+
     def stages(r):
         names = (("deep", _("deep")), ("rem", "REM"), ("light", _("light")), ("awake", _("awake")))
         return "<br>".join(fixed(f"{name} {hours(r['watch']['minutes'][key], unit=False)}") for key, name in names) if r["watch"] else "–"
@@ -107,7 +111,7 @@ def page(results: list[dict]) -> str:
         (_("No visible breathing movement for 10 s or more"), pauses, _("Not an AHI, see limits")),
         (_("Larger movements per hour"), lambda r: number(r["movements_per_hour"], 0),
          _("Healthy people: {count} (different method)", count=_link("https://pmc.ncbi.nlm.nih.gov/articles/PMC11381566/", "11"))),
-        (_("Short twitches in series per hour in bed"), lambda r: number(60 * r["twitches_in_series"] / r["in_bed_min"]),
+        (_("Short twitches in series per hour of likely sleep"), twitches,
          _("At least 4, 5 to 90 s apart. Considered abnormal: {rate} plus symptoms",
            rate=_link("https://www.ncbi.nlm.nih.gov/books/NBK560727/", _("more than 15 per hour")))),
     ]
@@ -134,6 +138,7 @@ def page(results: list[dict]) -> str:
     limits = (
         (_("Not measured:"), _("air flow, oxygen saturation, brain waves, snoring.")),
         (_("Sleep apnea:"), apnea),
+        (_("Likely sleep:"), _("estimated from movement. Times with a lot of it do not count, for example before falling asleep.")),
         (_("Breathing signal:"), _("visible for at least {percent}% of the time in bed.", percent=min(r["signal_percent"] for r in results))),
     )
     return f"""<!DOCTYPE html>

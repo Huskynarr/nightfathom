@@ -13,10 +13,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Keep recordings apart, report failed saves and recover usable parts after drive failures.
 - Stop paused nights after an early wake-up. Run `schedule` again to use the chosen start time when checking for missed starts.
 - Use the recording folder name for `export --to` and update the PDF even when PowerPoint is locked during analysis.
-- Keep events out of gaps, show twitches per hour in bed, and continue batch analysis after an unreadable night.
+- Keep events out of gaps, and continue batch analysis after an unreadable night.
 - Keep usable Samsung Health data when another export is damaged. Only compare matching sleep stages.
 - Keep setup paths stable and reject invalid limits. Non-positive `empty_minutes` falls back to 20 minutes.
 - Breathing pauses came out 0.2 s too long. Run `analyze` again to correct older nights, a pause of just 10 s can drop out.
+- Short twitches no longer count while somebody lies awake, above all before falling asleep. The doctor's sheet shows them per hour of
+  likely sleep instead of per night. Likely REM sleep starts half an hour after falling asleep at the earliest, no longer after going
+  to bed. Run `analyze` again to correct older nights.
+- PDF and images of the presentation no longer show boxes instead of umlauts on computers where the name Segoe UI leads to an
+  incomplete font.
 
 ## [0.12.0] - 2027-01-02
 

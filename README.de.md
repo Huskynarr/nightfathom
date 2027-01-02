@@ -226,7 +226,10 @@ Jede Nacht bekommt einen Ordner mit `report.png`, der Präsentation, `timeline.c
 
 Vermutete REM-Phasen enden, sobald die Zeitleiste ein leeres Bett oder fehlende Daten meldet. Bei Atempausen zählen
 nur die Messwerte im erkannten Zeitraum. Mit `analyze` kannst du ältere Ergebnisse neu berechnen.
-Für die Summen zählen nur Bewegungen während der Zeit im Bett. Das Arztblatt zeigt kurze Zuckungen pro Stunde im Bett. Bei mehreren Nächten überspringen Auswertung und Export zu kurze Aufnahmen und melden den Fehler am Ende.
+Für die Summen zählen nur Bewegungen während der Zeit im Bett. Bei mehreren Nächten überspringen Auswertung und Export zu kurze Aufnahmen und melden den Fehler am Ende.
+Kurze Zuckungen zählen nur, solange du vermutlich schläfst, und das Arztblatt zeigt sie pro Stunde davon. Als vermuteter Schlaf gilt,
+wenn größere oder längere Bewegungen höchstens 15 % der zehn Minuten ringsum ausmachen. Die Zeit vor dem Einschlafen und nächtliches
+Wachliegen zählen dadurch nicht. Vermuteter Traumschlaf beginnt frühestens eine halbe Stunde nach dem Einschlafen.
 Das Arztblatt zeigt bis zu drei Nächte je Tabelle. Auf schmalen Bildschirmen kannst du jede Tabelle seitlich verschieben.
 
 Liegt neben dem Bett etwas, das sich bewegt (Ventilator, Vorhang, Haustierkorb), grenzt du den Ausschnitt ein, im Fenster unter
@@ -252,7 +255,7 @@ Ist eine ZIP-Datei in einem Ordner beschädigt, bleiben die übrigen Exporte les
   bewegt sich der Brustkorb weiter, solche Pausen kann die Kamera übersehen.
 - Luftstrom, Sauerstoff, Puls, Hirnströme und Schnarchen werden nicht gemessen.
 - Ausgelegt ist es für eine Person. Zu zweit im Bild ist nicht klar, wessen Atem gezählt wird.
-- **Stand der Prüfung:** Die Auswertung ist an zwei echten Nächten einer Person und an simulierten Nächten geprüft,
+- **Stand der Prüfung:** Die Auswertung ist an drei echten Nächten einer Person und an simulierten Nächten geprüft,
   der automatische Ablauf bisher nur in der Simulation. In Linux lief alles nur mit einer simulierten Kamera, nicht mit einer
   echten Kinect. Nach jeder Änderung probieren Tests die Befehle in PowerShell 5.1 und 7, Debian und Ubuntu aus, und das Fenster in
   Windows, GNOME, KDE Plasma und X11.
