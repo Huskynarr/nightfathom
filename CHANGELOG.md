@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-02
+
 ### Added
 - A window for Windows, GNOME and KDE, next to the commands in the terminal. Start and stop the night and see what it is doing, set the
   automatic start, look at every night with its report, export, import the watch, change the settings. Open it with
@@ -59,7 +61,8 @@ First version, still under the name Tiefschlaf.
 - Light, dark and high-contrast themes that follow Windows
 - Simulated nights for trying it out and for the tests, no camera needed
 
-[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/Huskynarr/nightfathom/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Huskynarr/nightfathom/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Huskynarr/nightfathom/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Huskynarr/nightfathom/compare/4965d82...v0.10.0
 [0.9.0]: https://github.com/Huskynarr/nightfathom/tree/4965d82
