@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 from dataclasses import replace
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QSize, Qt, QThread, QTranslator
+from PySide6.QtCore import QEvent, QLibraryInfo, QLocale, QSize, Qt, QThread, QTimer, QTranslator
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QStackedWidget,
                                QWidget)
@@ -17,7 +18,7 @@ from nightfathom.ui.camera import Camera
 from nightfathom.ui.nights import Nights
 from nightfathom.ui.preferences import Preferences
 from nightfathom.ui.tonight import Tonight
-from nightfathom.ui.tools import Commands, symbol
+from nightfathom.ui.tools import Commands, in_background, symbol
 
 
 class Window(QMainWindow):
@@ -58,10 +59,10 @@ class Window(QMainWindow):
         self.navigation.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         height = self.fontMetrics().height()
         self.navigation.setIconSize(QSize(round(1.3 * height), round(1.3 * height)))
-        for name, (title, widget) in self.pages.items():
-            item = QListWidgetItem(symbol(name, self.navigation.palette()), title, self.navigation)
-            item.setSizeHint(QSize(0, round(2.5 * height)))
+        for title, widget in self.pages.values():
+            QListWidgetItem(title, self.navigation).setSizeHint(QSize(0, round(2.5 * height)))
             self._stack.addWidget(widget)
+        self._draw_symbols()
         longest = max(self.fontMetrics().horizontalAdvance(title) for title, _widget in self.pages.values())
         self.navigation.setFixedWidth(longest + 6 * height)
         self.navigation.currentRowChanged.connect(self._stack.setCurrentIndex)
@@ -76,6 +77,10 @@ class Window(QMainWindow):
     def _use_theme(self):
         """Follow the system, unless the settings say something else."""
         name, scheme = themes.chosen(), Qt.ColorScheme
+        if name == "auto" and sys.platform != "win32":
+            self._system = themes.system_theme()
+            if self._system != "light":                  # Qt misses some of the ways in which GNOME can be dark or rich in contrast
+                name = self._system
         self._app.setStyle(self._style)
         self._app.setPalette(QPalette())
         self._app.styleHints().setColorScheme(scheme.Dark if name.endswith("dark") else scheme.Light if name.endswith("light") else scheme.Unknown)
@@ -91,6 +96,18 @@ class Window(QMainWindow):
                 for one in roles:
                     palette.setColor(one, color[key])
             self._app.setPalette(palette)
+
+    def _draw_symbols(self):
+        for row, name in enumerate(self.pages):
+            self.navigation.item(row).setIcon(symbol(name, self.navigation.palette()))
+
+    def changeEvent(self, event):
+        """The system turns dark in the evening, for example."""
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.PaletteChange and self.pages:
+            QTimer.singleShot(0, self._draw_symbols)     # when the list has the new colors, too
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow() and sys.platform != "win32" and themes.chosen() == "auto":
+            in_background(self, themes.system_theme, lambda name: self._use_theme() if name != self._system else None)
 
     # -------------------------------------------------------------- used by the pages
     def open_page(self, name):

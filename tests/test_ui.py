@@ -5,17 +5,19 @@ import os
 import shutil
 import sys
 import time as clock
-from datetime import time
+from datetime import datetime, time, timezone
 from pathlib import Path
 
 import pytest
+from conftest import at
 
 os.environ["QT_QPA_PLATFORM"] = os.environ.get("NIGHTFATHOM_UI", "offscreen")
 if "NIGHTFATHOM_UI" not in os.environ:                                      # whoever sets it wants these tests to run
     pytest.importorskip("PySide6.QtWidgets", exc_type=ImportError)
 
-from PySide6.QtCore import QPoint, Qt, QtMsgType, qInstallMessageHandler                              # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, Qt, QtMsgType, qInstallMessageHandler                      # noqa: E402
 from PySide6.QtTest import QTest                                                                      # noqa: E402
+from PySide6.QtWidgets import QApplication                                                            # noqa: E402
 
 from nightfathom import desktop, night, schedule, status, themes, ui                                  # noqa: E402
 from nightfathom.analysis import analyze                                                             # noqa: E402
@@ -315,9 +317,9 @@ def test_typing_error_in_the_settings_file(tmp_path, monkeypatch):
 def test_import_from_the_watch(start, two_nights, tmp_path):
     export = tmp_path / "watch"
     export.mkdir()
-    (export / "com.samsung.health.sleep_stage.1.csv").write_text(
-        "com.samsung.health.sleep_stage,1\nstart_time,end_time,stage\n" + "\n".join(
-            f"2026-01-{day} 02:35:00.000,2026-01-{day} 02:51:00.000,40004" for day in ("14", "15")), encoding="utf-8")
+    utc = lambda text, day: f"{datetime.fromtimestamp(at(text, day), timezone.utc):%Y-%m-%d %H:%M:%S}.000"
+    (export / "com.samsung.health.sleep_stage.1.csv").write_text("com.samsung.health.sleep_stage,1\nstart_time,end_time,stage\n" + "\n".join(
+        f"{utc('03:35', day)},{utc('03:51', day)},40004" for day in (14, 15)), encoding="utf-8")
     window = start(folder=two_nights, watch_export=export)
     window.open_page("settings")
     click(window.pages["settings"][1].read_watch)
@@ -354,3 +356,16 @@ def test_languages_and_themes(start):
     window.change(theme="dark")
     assert app.palette().window().color().lightness() < 80 and tools.colors(window) == themes.THEMES["dark"]
     window.change(theme="auto")
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="in Windows, Qt notices it by itself")
+def test_desktop_turns_dark(start, monkeypatch):
+    window = start()
+    color = lambda: window.navigation.item(1).icon().pixmap(64).toImage().pixelColor(25, 40)                      # a bar of the symbol
+    window.activateWindow()
+    assert app.palette().window().color().lightness() > 200 and color().alpha() == 255 and color().lightness() < 80
+    for theme, is_dark in (("dark", True), ("contrast-dark", True), ("light", False)):
+        monkeypatch.setattr(themes, "system_theme", lambda: theme)
+        QApplication.sendEvent(window, QEvent(QEvent.Type.ActivationChange))                              # somebody clicks on the window
+        wait(lambda: (app.palette().window().color().lightness() < 80) == is_dark, 5, theme)
+        wait(lambda: (color().lightness() > 160) == is_dark, 5, "the symbols")
