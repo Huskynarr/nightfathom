@@ -1,6 +1,7 @@
-# Sleep data does not belong in the repository
+# Sleep and health data does not belong in the repository
 nightfathom-demo*/
 *.npz
+info.json
 result.json
 .result-*.tmp
 timeline.csv
@@ -15,7 +16,13 @@ nightfathom.ini
 nightfathom.log
 samsunghealth_*/
 *samsunghealth*.zip
-com.samsung.*.csv
+*samsung*.csv
+*.pdf
+# File names of the first prototype
+verlauf.csv
+bericht.png
+protokoll.txt
+tiefenbild.png
 !docs/*.png
 
 # Python

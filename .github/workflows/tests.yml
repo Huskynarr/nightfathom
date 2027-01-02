@@ -154,6 +154,6 @@ jobs:
         run: |
           git ls-files > "$RUNNER_TEMP/tracked.txt"
           if grep -Eiv '^docs/(depth|report)\.png$' "$RUNNER_TEMP/tracked.txt" | grep -Ei \
-            '\.(npz|pptx|pdf)$|(^|/)(info\.json|result\.json|timeline\.csv|nights\.csv|nightfathom\.(ini|log)|.*presentation-[0-9]+\.png|depth\.png|report\.png|overview\.html|doctor\.html|.*samsung.*\.(csv|zip))$'; then
+            '\.(npz|pptx|pdf)$|(^|/)(info\.json|result\.json|timeline\.csv|nights\.csv|nightfathom\.(ini|log)|.*presentation-[0-9]+\.png|depth\.png|report\.png|overview\.html|doctor\.html|.*samsung.*\.(csv|zip)|verlauf\.csv|bericht\.png|protokoll\.txt|tiefenbild\.png)$'; then
             exit 1
           fi
