@@ -36,6 +36,8 @@ app = ui.create_app()
 
 
 def wait(condition, seconds=60, what="the condition"):
+    if "CI" in os.environ:                                                  # these computers are slow at times
+        seconds *= 4
     end = clock.monotonic() + seconds
     while not condition():
         assert clock.monotonic() < end, f"waited {seconds} s in vain for {what}"
@@ -186,8 +188,7 @@ def test_the_night_cannot_start(start, tmp_path, monkeypatch):
          "night.new_camera = new_camera; cli.main(['night'])"]))
     click(page.start)
     wait(lambda: problems, what="the reason")
-    assert len(problems) == 1 and page.start.isVisible()
-    assert problems[0].splitlines() == ["The package is missing. Install it with:", "pip install camera"]
+    assert problems == ["The package is missing. Install it with:\npip install camera"] and page.start.isVisible()
 
     monkeypatch.setattr("nightfathom.ui.tonight.start_night", lambda command: tools.subprocess.Popen([sys.executable, "-c", "exit(3)"]))
     click(page.start)

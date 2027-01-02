@@ -43,8 +43,8 @@ def remove_script(*names) -> str:
 
 
 def _powershell(script: str) -> str:
-    done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script],
-                          capture_output=True, text=True, errors="replace")
+    done = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
+                          errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))        # it would flash up otherwise
     if done.returncode:
         raise SystemExit(_("The Task Scheduler refused:") + f"\n{(done.stderr or done.stdout).strip()}")
     return done.stdout.strip()

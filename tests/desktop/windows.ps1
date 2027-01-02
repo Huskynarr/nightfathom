@@ -34,6 +34,8 @@ foreach ($theme in 'light', 'dark', 'contrast-dark') {
     $window = Wait-For 'the window' { Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Nightfathom' }
     Start-Sleep 3                              # until everything is drawn
     Save-Screen "windows-$theme"
+    python tests/desktop/brightness.py "screenshots/windows-$theme.png" $theme
+    if ($LASTEXITCODE) { throw 'The colors do not reach the screen.' }
     if (-not $window.CloseMainWindow() -or -not $window.WaitForExit(20000)) { throw 'The window does not close.' }
 }
 Run menu --off
