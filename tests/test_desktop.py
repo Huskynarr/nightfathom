@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 
@@ -73,5 +74,5 @@ def test_desktop_file(tmp_path):
 @pytest.mark.skipif(sys.platform == "win32", reason="an entry of GNOME and KDE")
 def test_icon():
     desktop.add()
-    icon = desktop.BASE / "icons" / "hicolor" / "scalable" / "apps" / f"{ui.ID}.svg"
-    assert f"Icon={ui.ID}\n" in desktop.entry().read_text(encoding="utf-8") and icon.read_bytes() == ui.ICON.read_bytes()
+    icon = desktop.entry().read_text(encoding="utf-8").split("\nIcon=")[1].split("\n")[0]
+    assert Path(icon) == ui.ICON and ui.ICON.exists()

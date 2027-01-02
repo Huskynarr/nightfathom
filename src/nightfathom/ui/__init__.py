@@ -35,7 +35,7 @@ def create_app():
     if sys.platform == "win32":                          # otherwise the taskbar takes the window for Python
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(WINDOWS_ID)
-    app = QApplication.instance() or QApplication(sys.argv[:1])
+    app = QApplication.instance() or QApplication(["nightfathom"])
     app.setApplicationName("Nightfathom")
     app.setApplicationVersion(__version__)
     app.setDesktopFileName(ID)

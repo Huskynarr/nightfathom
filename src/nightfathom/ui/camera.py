@@ -58,7 +58,7 @@ class DepthView(QWidget):
     def __init__(self):
         super().__init__()
         self._image, self._from, self._to, self.area, self.words = None, None, None, WHOLE_IMAGE, ""
-        self.setMinimumSize(400, 360)
+        self.setMinimumSize(320, 288)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setCursor(Qt.CursorShape.CrossCursor)
 

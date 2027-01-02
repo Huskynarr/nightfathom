@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import sys
 from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QLibraryInfo, QLocale, QSize, Qt, QThread, QTimer, QTranslator
-from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QStackedWidget,
                                QWidget)
 
@@ -17,6 +15,7 @@ from nightfathom.settings import load, save
 from nightfathom.ui.camera import Camera
 from nightfathom.ui.nights import Nights
 from nightfathom.ui.preferences import Preferences
+from nightfathom.ui.style import Look
 from nightfathom.ui.tonight import Tonight
 from nightfathom.ui.tools import Commands, in_background, symbol
 
@@ -24,7 +23,7 @@ from nightfathom.ui.tools import Commands, in_background, symbol
 class Window(QMainWindow):
     def __init__(self, app):
         super().__init__()
-        self._app, self._style, self._translator = app, app.style().objectName(), QTranslator(self)
+        self._app, self._look, self._translator = app, Look(app), QTranslator(self)
         self.s = load()
         self.pages, self.commands = {}, Commands(self)
         self.commands.busy.connect(self._show_busy)
@@ -45,7 +44,7 @@ class Window(QMainWindow):
             self.pages["camera"][1].stop()
         i18n.use(self.s.language)
         themes.use(self.s.theme)
-        self._use_theme()
+        self._look.update()
         self._app.removeTranslator(self._translator)     # words in the dialogs of Qt, for example "Cancel"
         if self._translator.load(QLocale(i18n.language()), "qtbase", "_", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
             self._app.installTranslator(self._translator)
@@ -74,29 +73,6 @@ class Window(QMainWindow):
         self.open_page(page)
         self.nights_changed()
 
-    def _use_theme(self):
-        """Follow the system, unless the settings say something else."""
-        name, scheme = themes.chosen(), Qt.ColorScheme
-        if name == "auto" and sys.platform != "win32":
-            self._system = themes.system_theme()
-            if self._system != "light":                  # Qt misses some of the ways in which GNOME can be dark or rich in contrast
-                name = self._system
-        self._app.setStyle(self._style)
-        self._app.setPalette(QPalette())
-        self._app.styleHints().setColorScheme(scheme.Dark if name.endswith("dark") else scheme.Light if name.endswith("light") else scheme.Unknown)
-        is_dark = self._app.palette().window().color().lightness() < 128
-        if name.startswith("contrast") or (name != "auto" and is_dark != name.endswith("dark")):       # the system cannot do it
-            self._app.setStyle("Fusion")                 # the only one that takes every color
-            palette = QPalette()
-            color, role = themes.THEMES[name], QPalette.ColorRole
-            for roles, key in (((role.Window, role.Base, role.AlternateBase, role.Button, role.ToolTipBase, role.HighlightedText), "background"),
-                               ((role.WindowText, role.Text, role.ButtonText, role.ToolTipText, role.BrightText), "ink"),
-                               ((role.PlaceholderText,), "gray"),
-                               ((role.Mid, role.Dark, role.Light, role.Midlight), "line"), ((role.Highlight, role.Link, role.Accent), "breath")):
-                for one in roles:
-                    palette.setColor(one, color[key])
-            self._app.setPalette(palette)
-
     def _draw_symbols(self):
         for row, name in enumerate(self.pages):
             self.navigation.item(row).setIcon(symbol(name, self.navigation.palette()))
@@ -106,8 +82,8 @@ class Window(QMainWindow):
         super().changeEvent(event)
         if event.type() == QEvent.Type.PaletteChange and self.pages:
             QTimer.singleShot(0, self._draw_symbols)     # when the list has the new colors, too
-        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow() and sys.platform != "win32" and themes.chosen() == "auto":
-            in_background(self, themes.system_theme, lambda name: self._use_theme() if name != self._system else None)
+        if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow() and themes.chosen() == "auto":
+            in_background(self, themes.system_theme, lambda name: self._look.update() if name != self._look.system else None)
 
     # -------------------------------------------------------------- used by the pages
     def open_page(self, name):
