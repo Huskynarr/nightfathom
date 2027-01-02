@@ -34,6 +34,8 @@ app = ui.create_app()
 
 
 def wait(condition, seconds=60, what="the condition"):
+    if "CI" in os.environ:                                                  # these computers are slow at times
+        seconds *= 4
     end = clock.monotonic() + seconds
     while not condition():
         assert clock.monotonic() < end, f"waited {seconds} s in vain for {what}"

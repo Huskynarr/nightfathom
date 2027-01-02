@@ -77,6 +77,7 @@ for scheme in light dark; do
     show_window
     sleep 3                                    # until everything is drawn
     photo "screenshots/$desktop-$scheme.png"
+    "$PYTHON" tests/desktop/brightness.py "screenshots/$desktop-$scheme.png" $scheme
     pkill -f "nightfathom.ui"
     sleep 1
     if show_window; then echo "The window is still there."; exit 1; fi
