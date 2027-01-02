@@ -65,7 +65,7 @@ class Commands(QObject):
         process.start(python(), ["-m", "nightfathom", "--no-open", *arguments])
 
     def _finished(self, process, code, done):
-        output, errors = (bytes(part.data()).decode("utf-8", "replace").strip()
+        output, errors = (bytes(part.data()).decode("utf-8", "replace").replace("\r\n", "\n").strip()
                           for part in (process.readAllStandardOutput(), process.readAllStandardError()))
         process.deleteLater()
         if code:

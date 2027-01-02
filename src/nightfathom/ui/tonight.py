@@ -133,7 +133,7 @@ class Tonight(QWidget):
     def _tell_why(self):
         """The last message since the start. It can have several lines, and every message begins with the time."""
         file = self._log_file()
-        news = file.read_bytes()[self._log_size:].decode("utf-8", "replace") if file else ""
+        news = file.read_bytes()[self._log_size:].decode("utf-8", "replace").replace("\r\n", "\n") if file else ""
         message = re.split(r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  ", news, flags=re.MULTILINE)[-1].strip()
         self._window.problem(message or _("The night has ended without a message. In a terminal you can see more:") + "\nnightfathom night")
 
